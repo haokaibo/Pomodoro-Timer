@@ -26,6 +26,7 @@ class FloatingTimerController {
         )
         
         // VISUALS: Make it transparent and floating
+        panel.isRestorable = false
         panel.isFloatingPanel = true
         panel.level = .floating // IMPORTANT: Keeps it always on top
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -38,10 +39,9 @@ class FloatingTimerController {
         
         // Set the SwiftUI content
         // We pass the "closeAction" here to hide the window
-        let contentView = TimerView(closeAction: { [weak self] in
+        let contentView = PomodoroView(closeAction: { [weak self] in
             self?.hide()
-        })
-        .environmentObject(timerManager) // Inject the manager
+        }).environmentObject(timerManager)
         
         panel.contentView = NSHostingView(rootView: contentView)
         

@@ -16,12 +16,13 @@ enum TimerStatus {
 class TimerManager: ObservableObject {
 
     // Shared defaults
-    @AppStorage("focusDuration") var focusDuration: Int = 1500
+    @AppStorage("focusDuration") var focusDuration: TimeInterval = 1500
     
     // Live data
-    @Published var timeRemaining: Int = 1500
+    @Published var timeRemaining: TimeInterval = 1500
     @Published var startTime: Date?
     @Published var status: TimerStatus = .stopped
+    @Published var progress: Double = 1.0 // 1.0 = Full, 0.0 = Empty
     @Environment(\.modelContext) var context
     
     private var timer: AnyCancellable?
@@ -32,7 +33,8 @@ class TimerManager: ObservableObject {
         // let savedValue = UserDefaults.standard.integer(forKey: "focusDuration")
         
         // Initialize with saved duration
-        timeRemaining = focusDuration
+        self.timeRemaining = focusDuration
+        self.progress = 1.0
     }
     
     func start() {
@@ -62,13 +64,18 @@ class TimerManager: ObservableObject {
     func reset() {
         stop()
         timeRemaining = focusDuration
+        progress = 1.0
     }
     
     private func tick() {
         if timeRemaining > 0 {
-            timeRemaining -= 1
+            // Using withAnimation here ensures the progress ring moves smoothly
+            withAnimation(.linear(duration: 1.0)) {
+                timeRemaining -= 1
+                progress = timeRemaining / focusDuration
+            }
         } else {
-            stop()
+            reset()
             sendNotification()
         }
     }
@@ -95,11 +102,26 @@ class TimerManager: ObservableObject {
         }
     }
     
+    var minutesString: String {
+        let minutes = Int(timeRemaining) / 60
+        return String(format: "%02d", minutes)
+    }
+    
+    var secondsString: String {
+        let seconds = Int(timeRemaining) % 60
+        return String(format: "%02d", seconds)
+    }
+    
     // Helper to format string "25:00"
     var timeString: String {
-        let minutes = timeRemaining / 60
-        let seconds = timeRemaining % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+        return minutesString + ":" + secondsString
+    }
+    
+    // Calculates the 0.0-1.0 progress for the outer "seconds" ring
+    var secondsRingProgress: Double {
+        let seconds = timeRemaining.truncatingRemainder(dividingBy: 60)
+        // If it is exactly on the minute (00), show full ring, otherwise show fraction
+        return (seconds == 0 && status != .stopped) ? 1.0 : seconds / 60.0
     }
 }
 

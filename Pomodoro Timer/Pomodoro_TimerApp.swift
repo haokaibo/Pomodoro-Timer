@@ -9,17 +9,19 @@ import SwiftUI
 import SwiftData
 
 @main
-struct FlowCloneApp: App {
+struct PomodoroApp: App {
     @StateObject private var timerManager = TimerManager()
     
     // Store the controller
     @State private var windowController: FloatingTimerController?
+    @State private var isTimerVisible = true
 
     var body: some Scene {
             MenuBarExtra {
                 // --- Dropdown Menu Items ---
-                Button(windowController?.window?.isVisible == true ? "Hide Timer" : "Show Timer") {
+                Button(isTimerVisible ? "Hide Timer" : "Show Timer") {
                     windowController?.toggle()
+                    isTimerVisible.toggle()
                 }
                 
                 Divider()
