@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Combine
+import UserNotifications
 
 class TimerManager: ObservableObject {
 
@@ -56,7 +57,24 @@ class TimerManager: ObservableObject {
             timeRemaining -= 1
         } else {
             stop()
-            // Call your notification function here
+            sendNotification()
+        }
+    }
+    
+    // 3. Move the notification logic INSIDE this class
+    private func sendNotification() {
+        let content = UNMutableNotificationContent()
+        content.title = "Session Complete"
+        content.body = "Great job! Time to take a break."
+        content.sound = UNNotificationSound.default
+        
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+        
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error = error {
+                print("Error showing notification: \(error.localizedDescription)")
+            }
         }
     }
     

@@ -7,7 +7,6 @@
 
 import SwiftUI
 import SwiftData
-import UserNotifications
 import Combine
 
 struct ContentView: View {
@@ -67,23 +66,6 @@ struct ContentView: View {
         } else {
             manager.start()
         }
-    }
-    
-    // Add this function inside your TimerView struct
-    func sendNotification() {
-        let content = UNMutableNotificationContent()
-        content.title = "Session Complete"
-        content.body = "Great job! Time to take a break."
-        content.sound = UNNotificationSound.default
-        
-        // Create a trigger that fires immediately (1 second delay)
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        
-        // Create the request
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
-        
-        // Add it to the system
-        UNUserNotificationCenter.current().add(request)
     }
 }
 
