@@ -59,7 +59,7 @@ struct PomodoroView: View {
                         color: .neonCyan,
                         lineWidth: 3,
                         showBackgroundTrack: true,
-                        animation: secondsAnimation
+                        animation: .linear(duration: 1.0)
                     )
                     .padding(6)
                     
