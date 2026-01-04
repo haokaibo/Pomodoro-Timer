@@ -22,15 +22,34 @@ struct PomodoroView: View {
     @EnvironmentObject var manager: TimerManager
     
     // 2. Receive the close action from the Controller
-    var closeAction: () -> Void
+    var closeAction: (() -> Void)?
     
     // State to handle hover effects for a cleaner "widget" look
     @State private var isHovering = false
     
-    // Scaled down dimensions for 220x180 window
+    // Responsive sizing
+    #if os(iOS)
+    // iPhone sizes (Larger)
+    private let ringSize: CGFloat = 280
+    private let minuteFontSize: CGFloat = 80
+    private let secondFontSize: CGFloat = 24
+    private let containerSize: CGSize? = nil // Full screen
+    #else
+    // Mac sizes (Widget)
     private let ringSize: CGFloat = 110
     private let minuteFontSize: CGFloat = 38
     private let secondFontSize: CGFloat = 14
+    private let containerSize: CGSize? = CGSize(width: 220, height: 180)
+    #endif
+    
+    // Check if controls should be visible
+    var showControls: Bool {
+        #if os(iOS)
+        return true // Always show on iPhone
+        #else
+        return isHovering // Only show on Hover on Mac
+        #endif
+    }
     
     // Animation logic for the seconds ring (Smooth tick, instant reset)
     private var secondsAnimation: Animation? {
@@ -40,6 +59,7 @@ struct PomodoroView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             // BACKGROUND
+            #if os(macOS)
             // We add a subtle background here because the NSPanel is clear
             RoundedRectangle(cornerRadius: 20)
                 .fill(Color.black.opacity(0.85))
@@ -47,6 +67,10 @@ struct PomodoroView: View {
                     RoundedRectangle(cornerRadius: 20)
                         .stroke(Color.white.opacity(0.1), lineWidth: 1)
                 )
+            #else
+            // iOS Full Screen Background
+            Color.black.ignoresSafeArea()
+            #endif
             
             // MAIN CONTENT
             VStack(spacing: 12) {
@@ -85,7 +109,7 @@ struct PomodoroView: View {
                             .foregroundColor(.neonCyan)
                             .monospacedDigit()
                     }
-                    .offset(y: -2)
+                    .offset(y: -4)
                 }
                 .frame(width: ringSize, height: ringSize)
                 .padding(.top, 15) // Push down slightly from top edge
@@ -115,14 +139,16 @@ struct PomodoroView: View {
             
             // CLOSE BUTTON (Top Right)
             // Only visible on hover
-            Button(action: closeAction) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 16))
-                    .foregroundColor(.gray)
+            if let action = closeAction {
+                Button(action: action) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundColor(.gray)
+                }
+                .buttonStyle(.plain)
+                .padding(10)
+                .opacity(showControls ? 1 : 0)
             }
-            .buttonStyle(.plain)
-            .padding(10)
-            .opacity(isHovering ? 1 : 0)
         }
         // Mouse Tracking
         .onHover { hovering in
@@ -130,7 +156,7 @@ struct PomodoroView: View {
                 self.isHovering = hovering
             }
         }
-        .frame(width: 220, height: 180) // Match NSPanel size
+        .frame(width: containerSize?.width, height: containerSize?.height) // Meet the device size requirement
     }
 }
 

@@ -4,6 +4,7 @@
 //
 //  Created by Kaibo Hao on 2026-01-03.
 //
+#if os(macOS)
 import SwiftUI
 import AppKit
 
@@ -67,3 +68,5 @@ class FloatingTimerController {
         }
     }
 }
+
+#endif

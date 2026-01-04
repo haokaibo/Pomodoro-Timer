@@ -9,69 +9,82 @@ import SwiftUI
 import SwiftData
 
 @main
-struct PomodoroApp: App {
+struct PomodoroTimerApp: App {
     @StateObject private var timerManager = TimerManager()
     
     // Store the controller
+    #if os(macOS)
     @State private var windowController: FloatingTimerController?
     @State private var isTimerVisible = true
+    #endif
 
     var body: some Scene {
-            MenuBarExtra {
-                // --- Dropdown Menu Items ---
-                Button(isTimerVisible ? "Hide Timer" : "Show Timer") {
-                    windowController?.toggle()
-                    isTimerVisible.toggle()
-                }
+        // iOS APP entry point
+        #if os(iOS)
+        WindowGroup {
+            PomodoroView(closeAction: nil)
+                        .environmentObject(timerManager)
+                        .preferredColorScheme(.dark)
+        }.modelContainer(for: FocusSession.self)
+        #endif
+    
+        #if os(macOS)
+        MenuBarExtra {
+            // --- Dropdown Menu Items ---
+            Button(isTimerVisible ? "Hide Timer" : "Show Timer") {
+                windowController?.toggle()
+                isTimerVisible.toggle()
+            }
+            
+            Divider()
+            
+            SettingsLink {
+                Text("Settings...")
+            }
+            
+            Divider()
+            
+            Button("Quit") {
+                NSApp.terminate(nil)
+            }
+            
+        } label: {
+            // --- Menu Bar Label (Visible at top right) ---
+            HStack(spacing: 4) {
+                // 1. Icon (Changes based on state)
+                Image(systemName: iconForStatus(timerManager.status))
+                    .foregroundStyle(Color.flowNeon)
                 
-                Divider()
-                
-                SettingsLink {
-                    Text("Settings...")
-                }
-                
-                Divider()
-                
-                Button("Quit") {
-                    NSApp.terminate(nil)
-                }
-                
-            } label: {
-                // --- Menu Bar Label (Visible at top right) ---
-                HStack(spacing: 4) {
-                    // 1. Icon (Changes based on state)
-                    Image(systemName: iconForStatus(timerManager.status))
+                // 2. Text (Rendered as Image to force color)
+                // We ALWAYS show this now, even if paused.
+                if !timerManager.timeString.isEmpty {
+                    Text(timerManager.timeString)
+                        .monospacedDigit() // Important: Stops text from wiggling
                         .foregroundStyle(Color.flowNeon)
-                    
-                    // 2. Text (Rendered as Image to force color)
-                    // We ALWAYS show this now, even if paused.
-                    if !timerManager.timeString.isEmpty {
-                        Text(timerManager.timeString)
-                            .monospacedDigit() // Important: Stops text from wiggling
-                            .foregroundStyle(Color.flowNeon)
-                    }
-                }
-                .onAppear {
-                    // Initialize the floating window exactly once when the app launches
-                    if windowController == nil {
-                        windowController = FloatingTimerController(timerManager: timerManager)
-                        windowController?.show()
-                    }
-                }
-                .onChange(of: timerManager.focusDuration) { oldValue, newValue in
-                    if timerManager.status == .stopped {
-                        timerManager.reset()
-                    }
                 }
             }
-            .menuBarExtraStyle(.menu) // Standard Dropdown style
-            .modelContainer(for: FocusSession.self)
-            
-            // Standard Settings Window
-            Settings {
-                SettingsView()
+            .onAppear {
+                // Initialize the floating window exactly once when the app launches
+                if windowController == nil {
+                    windowController = FloatingTimerController(timerManager: timerManager)
+                    windowController?.show()
+                }
+            }
+            .onChange(of: timerManager.focusDuration) { oldValue, newValue in
+                if timerManager.status == .stopped {
+                    timerManager.reset()
+                }
             }
         }
+        .menuBarExtraStyle(.menu) // Standard Dropdown style
+        .modelContainer(for: FocusSession.self)
+        
+        // Standard Settings Window
+        Settings {
+            SettingsView()
+        }
+        #endif
+    }
     
     // Helper to pick the icon name
     private func iconForStatus(_ status: TimerStatus) -> String {
