@@ -7,66 +7,81 @@
 
 import SwiftUI
 import SwiftData
-import UserNotifications
 
 @main
-struct Pomodoro_TimerApp: App {
-//    var sharedModelContainer: ModelContainer = {
-//        let schema = Schema([
-//            Item.self,
-//        ])
-//        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-//
-//        do {
-//            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-//        } catch {
-//            fatalError("Could not create ModelContainer: \(error)")
-//        }
-//    }()
-    @StateObject var timerManager: TimerManager = TimerManager()
+struct FlowCloneApp: App {
+    @StateObject private var timerManager = TimerManager()
     
-    init() {
-        // Notification Authorization
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-                    if granted {
-                        print("✅ Notification permission granted")
-                    } else if let error = error {
-                        print("❌ Error requesting permission: \(error.localizedDescription)")
-                    } else {
-                        print("❌ Notification permission denied")
-                    }
-                }
-    }
+    // Store the controller
+    @State private var windowController: FloatingTimerController?
 
     var body: some Scene {
-        MenuBarExtra {
-            // This is the Dropdown Window
-            ContentView()
-                .environmentObject(timerManager) // Pass data to the view
-        } label: {
-            // 2. THIS is the Menu Bar Ticker
-            HStack {
-                Image(systemName: timerManager.isRunning ? "timer" : "cup.and.saucer.fill")
+            MenuBarExtra {
+                // --- Dropdown Menu Items ---
+                Button(windowController?.window?.isVisible == true ? "Hide Timer" : "Show Timer") {
+                    windowController?.toggle()
+                }
                 
-                // Only show the numbers if the timer is running
-                if timerManager.isRunning {
-                    Text(timerManager.timeString)
-                        .monospacedDigit() // Important: Stops text from wiggling
+                Divider()
+                
+                SettingsLink {
+                    Text("Settings...")
+                }
+                
+                Divider()
+                
+                Button("Quit") {
+                    NSApp.terminate(nil)
+                }
+                
+            } label: {
+                // --- Menu Bar Label (Visible at top right) ---
+                HStack(spacing: 4) {
+                    // 1. Icon (Changes based on state)
+                    Image(systemName: iconForStatus(timerManager.status))
                         .foregroundStyle(Color.flowNeon)
+                    
+                    // 2. Text (Rendered as Image to force color)
+                    // We ALWAYS show this now, even if paused.
+                    if !timerManager.timeString.isEmpty {
+                        Text(timerManager.timeString)
+                            .monospacedDigit() // Important: Stops text from wiggling
+                            .foregroundStyle(Color.flowNeon)
+                    }
+                }
+                .onAppear {
+                    // Initialize the floating window exactly once when the app launches
+                    if windowController == nil {
+                        windowController = FloatingTimerController(timerManager: timerManager)
+                        windowController?.show()
+                    }
+                }
+                .onChange(of: timerManager.focusDuration) { oldValue, newValue in
+                    if timerManager.status == .stopped {
+                        timerManager.reset()
+                    }
                 }
             }
+            .menuBarExtraStyle(.menu) // Standard Dropdown style
+            .modelContainer(for: FocusSession.self)
+            
+            // Standard Settings Window
+            Settings {
+                SettingsView()
+            }
         }
-        .menuBarExtraStyle(.window)
-        .modelContainer(for: FocusSession.self)
-
-        // Add this specifically for macOS Settings
-        Settings {
-            SettingsView()
-                .frame(width: 300, height: 150)
+    
+    // Helper to pick the icon name
+    private func iconForStatus(_ status: TimerStatus) -> String {
+        switch status {
+        case .running: return "timer"
+        case .paused:  return "pause.circle"
+        case .stopped: return "cup.and.saucer.fill"
         }
-        
     }
 }
+
+
 
 extension Color {
     // This matches the "Glowing Mint" from your image

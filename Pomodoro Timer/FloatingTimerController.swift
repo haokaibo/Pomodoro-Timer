@@ -1,0 +1,69 @@
+//
+//  FloatingTimerController.swift
+//  Pomodoro Timer
+//
+//  Created by Kaibo Hao on 2026-01-03.
+//
+import SwiftUI
+import AppKit
+
+class FloatingTimerController {
+    var window: NSPanel?
+    private var timerManager: TimerManager
+    
+    init(timerManager: TimerManager) {
+        self.timerManager = timerManager
+        setupWindow()
+    }
+    
+    private func setupWindow() {
+        // Create the window (NSPanel is better for widgets)
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 220, height: 180),
+            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        
+        // VISUALS: Make it transparent and floating
+        panel.isFloatingPanel = true
+        panel.level = .floating // IMPORTANT: Keeps it always on top
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isMovableByWindowBackground = true // Allows dragging by clicking anywhere
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        
+        // Set the SwiftUI content
+        // We pass the "closeAction" here to hide the window
+        let contentView = TimerView(closeAction: { [weak self] in
+            self?.hide()
+        })
+        .environmentObject(timerManager) // Inject the manager
+        
+        panel.contentView = NSHostingView(rootView: contentView)
+        
+        // Center it on screen initially
+        panel.center()
+        
+        self.window = panel
+    }
+    
+    func show() {
+        window?.makeKeyAndOrderFront(nil)
+    }
+    
+    func hide() {
+        window?.orderOut(nil)
+    }
+    
+    func toggle() {
+        if window?.isVisible == true {
+            hide()
+        } else {
+            show()
+        }
+    }
+}

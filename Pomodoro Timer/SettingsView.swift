@@ -18,5 +18,6 @@ struct SettingsView: View {
                 .foregroundColor(.secondary)
         }
         .padding()
+        .frame(width: 300)
     }
 }

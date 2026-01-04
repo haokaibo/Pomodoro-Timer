@@ -4,10 +4,14 @@
 //
 //  Created by Kaibo Hao on 2026-01-03.
 //
-
-import SwiftUI
 import Combine
+import SwiftUI
+import SwiftData
 import UserNotifications
+
+enum TimerStatus {
+    case running, paused, stopped
+}
 
 class TimerManager: ObservableObject {
 
@@ -16,8 +20,9 @@ class TimerManager: ObservableObject {
     
     // Live data
     @Published var timeRemaining: Int = 1500
-    @Published var isRunning: Bool = false
     @Published var startTime: Date?
+    @Published var status: TimerStatus = .stopped
+    @Environment(\.modelContext) var context
     
     private var timer: AnyCancellable?
     
@@ -31,8 +36,9 @@ class TimerManager: ObservableObject {
     }
     
     func start() {
-        guard !isRunning else { return }
-        isRunning = true
+        guard status != .running else { return }
+        status = .running
+        
         startTime = Date()
         // Create the timer publisher
         timer = Timer.publish(every: 1, on: .main, in: .common)
@@ -42,9 +48,15 @@ class TimerManager: ObservableObject {
             }
     }
     
-    func stop() {
-        isRunning = false
+    func pause() {
+        status = .paused
         timer?.cancel()
+    }
+    
+    func stop() {
+        status = .stopped
+        timer?.cancel()
+        timeRemaining = focusDuration
     }
     
     func reset() {
@@ -59,6 +71,11 @@ class TimerManager: ObservableObject {
             stop()
             sendNotification()
         }
+    }
+    
+    private func saveSession(date: Date, duration: Int, tag: String) {
+        let newSession = FocusSession(startTime: Date(), duration: duration, tag: tag)
+        context.insert(newSession) // Auto-saves!
     }
     
     // 3. Move the notification logic INSIDE this class
