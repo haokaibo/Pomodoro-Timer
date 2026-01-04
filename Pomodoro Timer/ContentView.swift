@@ -7,56 +7,83 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications
+import Combine
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
-
+    @EnvironmentObject var manager: TimerManager
+    @AppStorage("focusDuration") var focusDuration: Int = 1500
+    @Environment(\.modelContext) var context
+    
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
-            }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-#endif
-            .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
-            }
-        } detail: {
-            Text("Select an item")
+           VStack(spacing: 20) {
+               // Timer Display
+               Text(manager.timeString)
+                   .font(.system(size: 60, weight: .thin))
+                   .monospacedDigit()
+               
+               HStack(spacing: 20) {
+                   // Play/Pause Button
+                   Button(action: startPause) {
+                       Image(systemName: manager.isRunning ? "pause.circle.fill" : "play.circle.fill")
+                           .font(.system(size: 40))
+                   }
+                   .buttonStyle(.plain)
+                   
+                   // Reset Button
+                   Button(action: manager.reset) {
+                       Image(systemName: "arrow.clockwise.circle")
+                           .font(.system(size: 40))
+                   }
+                   .buttonStyle(.plain)
+               }
+               
+               // Settings
+               SettingsLink {
+                       Image(systemName: "gearshape.fill")
+                           .font(.system(size: 20))
+                           .foregroundColor(.gray)
+                   }
+                   .buttonStyle(.plain) // Keeps the icon looking clean without a box
+           }
+           .padding()
+           // 4. Update the timer display if the user changes settings while timer is stopped
+           .onChange(of: manager.focusDuration) { oldValue, newValue in
+               if !manager.isRunning {
+                   manager.reset()
+               }
+             }
+       }
+       
+    func saveSession(date: Date, duration: Int, tag: String) {
+        let newSession = FocusSession(startTime: Date(), duration: duration, tag: tag)
+        context.insert(newSession) // Auto-saves!
+    }
+    
+    func startPause() {
+        if manager.isRunning {
+            manager.stop()
+        } else {
+            manager.start()
         }
     }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
-        }
+    
+    // Add this function inside your TimerView struct
+    func sendNotification() {
+        let content = UNMutableNotificationContent()
+        content.title = "Session Complete"
+        content.body = "Great job! Time to take a break."
+        content.sound = UNNotificationSound.default
+        
+        // Create a trigger that fires immediately (1 second delay)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        
+        // Create the request
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+        
+        // Add it to the system
+        UNUserNotificationCenter.current().add(request)
     }
 }
 
