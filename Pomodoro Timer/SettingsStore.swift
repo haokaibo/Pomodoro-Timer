@@ -24,13 +24,25 @@ class SettingsStore {
     }
     
     var settingsMinutes: Int {
-        get { Int(focusDuration) / 60 }
-        set { focusDuration = TimeInterval((newValue * 60) + settingsSeconds) }
+        get {
+            Int(focusDuration) / 60
+        }
+        set {
+            let minutes = max(0, newValue)
+            let seconds = Int(focusDuration) % 60
+            focusDuration = TimeInterval(minutes * 60 + seconds)
+        }
     }
     
     var settingsSeconds: Int {
-        get { Int(focusDuration) % 60 }
-        set { focusDuration = TimeInterval((settingsMinutes * 60) + newValue) }
+        get {
+            Int(focusDuration) % 60
+        }
+        set {
+            let clampedSeconds = max(0, min(newValue, 59))
+            let minutes = Int(focusDuration) / 60
+            focusDuration = TimeInterval(minutes * 60 + clampedSeconds)
+        }
     }
     
     init() {
