@@ -97,6 +97,7 @@ struct PomodoroTimerApp: App {
         Settings {
             SettingsView()
                 .environmentObject(timerManager)
+                .preferredColorScheme(.dark)
         }
         #endif
     }
