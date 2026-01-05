@@ -28,7 +28,6 @@ struct PomodoroTimerApp: App {
                 .environment(timerManager)
                 .preferredColorScheme(.dark)
         }
-        .modelContainer(for: FocusSession.self)
         #endif
     
         #if os(macOS)
@@ -86,7 +85,6 @@ struct PomodoroTimerApp: App {
             }
         }
         .menuBarExtraStyle(.menu) // Standard Dropdown style
-        .modelContainer(for: FocusSession.self)
         
         // Standard Settings Window
         Settings {
