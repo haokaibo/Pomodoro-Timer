@@ -125,7 +125,7 @@ class TimerManager {
         toggleIdleTimer(true)
         notificationService.scheduleCompletion(after: timeLeft)
         
-        // 3. START STRUCTURED CONCURRENCY TASK
+        // Start structured-concurrency ticking task
         timerTask?.cancel()
         timerTask = Task {
             // Loop at a fixed tick interval to keep UI responsive without wasting battery

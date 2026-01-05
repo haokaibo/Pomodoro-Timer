@@ -7,7 +7,7 @@
 
 import SwiftUI
 import SwiftData
-import UserNotifications // 1. Import UserNotifications
+import UserNotifications
 
 @main
 struct PomodoroTimerApp: App {
@@ -32,7 +32,6 @@ struct PomodoroTimerApp: App {
     
         #if os(macOS)
         MenuBarExtra {
-            // --- Dropdown Menu Items ---
             Button(isTimerVisible ? "Hide Timer" : "Show Timer") {
                 windowController?.toggle()
                 isTimerVisible.toggle()
@@ -51,13 +50,10 @@ struct PomodoroTimerApp: App {
             }
             
         } label: {
-            // --- Menu Bar Label (Visible at top right) ---
             HStack(spacing: 4) {
-                // 1. Icon (Changes based on state)
                 Image(systemName: iconForStatus(timerManager.status))
                     .foregroundStyle(Color.neonCyan)
                 
-                // 2. Text (Rendered as Image to force color)
                 if !timerManager.timeString.isEmpty {
                     Text(timerManager.timeString)
                         .monospacedDigit() // Important: Stops text from wiggling
@@ -65,12 +61,10 @@ struct PomodoroTimerApp: App {
                 }
             }
             .onAppear {
-                // Initialize the floating window exactly once when the app launches
                 if windowController == nil {
                     windowController = FloatingTimerController(
                         timerManager: timerManager,
                         onWindowClosed: {
-                            // This runs when the "X" button is clicked
                             isTimerVisible = false
                         })
                     

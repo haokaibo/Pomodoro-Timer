@@ -10,7 +10,6 @@ import AppKit
 
 class FloatingTimerController {
     var window: NSPanel?
-    // 1. New property to store the callback
     var onWindowClosed: (() -> Void)?
     
     private var timerManager: TimerManager
