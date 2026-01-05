@@ -60,13 +60,13 @@ struct PomodoroTimerApp: App {
             HStack(spacing: 4) {
                 // 1. Icon (Changes based on state)
                 Image(systemName: iconForStatus(timerManager.status))
-                    .foregroundStyle(Color.flowNeon)
+                    .foregroundStyle(Color.neonCyan)
                 
                 // 2. Text (Rendered as Image to force color)
                 if !timerManager.timeString.isEmpty {
                     Text(timerManager.timeString)
                         .monospacedDigit() // Important: Stops text from wiggling
-                        .foregroundStyle(Color.flowNeon)
+                        .foregroundStyle(Color.neonCyan)
                 }
             }
             .onAppear {
@@ -110,9 +110,4 @@ struct PomodoroTimerApp: App {
         case .stopped: return "cup.and.saucer.fill"
         }
     }
-}
-
-extension Color {
-    // This matches the "Glowing Mint" from your image
-    static let flowNeon = Color(red: 0.36, green: 0.93, blue: 0.73)
 }

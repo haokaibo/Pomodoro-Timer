@@ -7,11 +7,6 @@
 
 import SwiftUI
 
-extension Color {
-    static let neonCyan = Color(red: 0.44, green: 1.0, blue: 0.91)
-    static let darkBg = Color(red: 0.11, green: 0.11, blue: 0.12)
-}
-
 struct PomodoroView: View {
     @Environment(TimerManager.self) var manager
     var closeAction: (() -> Void)?
@@ -42,7 +37,7 @@ struct PomodoroView: View {
     }
     
     private var secondsAnimation: Animation? {
-        return manager.secondsRingProgress > 0.98 ? .linear(duration: 0.1) : .linear(duration: 1.0)
+        return manager.secondsRingProgress > 0.98 ? .linear(duration: 0.5) : .linear(duration: 1.0)
     }
 
     var body: some View {
