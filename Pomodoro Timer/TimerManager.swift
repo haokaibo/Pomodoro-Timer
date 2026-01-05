@@ -98,6 +98,9 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
         status = .running
         endTime = Date().addingTimeInterval(timeLeft)
         
+        // 1. Keep Screen On
+        toggleIdleTimer(true)
+        
         // Schedule the background safety notification
         scheduleNotification(seconds: timeLeft)
         
@@ -131,9 +134,20 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
         status = .stopped
         timer?.cancel()
         endTime = nil
+        
+        toggleIdleTimer(false)
+
         if shouldCancelNotification {
             cancelNotification()
         }
+    }
+    
+    // MARK: - Screen Wake Logic (iOS Only)
+    private func toggleIdleTimer(_ on: Bool) {
+        #if os(iOS)
+        // isIdleTimerDisabled = true means "Don't sleep"
+        UIApplication.shared.isIdleTimerDisabled = on
+        #endif
     }
     
     // MARK: - The Logic Fix
