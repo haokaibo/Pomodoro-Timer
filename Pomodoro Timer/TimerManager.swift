@@ -67,8 +67,10 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
     private func setupLifecycleObserver() {
         #if os(iOS)
         NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillTerminate), name: UIApplication.willTerminateNotification, object: nil)
         #elseif os(macOS)
         NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: NSApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appWillTerminate), name: NSApplication.willTerminateNotification, object: nil)
         #endif
     }
     
@@ -76,6 +78,12 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
         if status == .running {
             tick()
         }
+    }
+    
+    // 3. NEW: Handle App Quit
+    @objc private func appWillTerminate() {
+        print("App is quitting - Cancelling pending notifications.")
+        cancelNotification()
     }
     
     // MARK: - Timer Actions
