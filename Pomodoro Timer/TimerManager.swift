@@ -116,6 +116,7 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
         timer?.cancel()
         cancelNotification() // Cancel pending if manually paused
         endTime = nil
+        toggleIdleTimer(false)
     }
     
     func reset() {
