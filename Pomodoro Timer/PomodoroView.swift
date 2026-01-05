@@ -153,8 +153,8 @@ struct PomodoroView: View {
             withAnimation(.easeInOut(duration: 0.2)) { self.isHovering = hovering }
         }
         .frame(width: UIConfig.TimerView.containerSize?.width, height: UIConfig.TimerView.containerSize?.height)
-        .sheet(isPresented: $showSettings) {
-        if PlatformConfig.isIOS {
+.sheet(isPresented: $showSettings) {
+            if PlatformConfig.isIOS {
                 NavigationStack {
                     SettingsView()
                         .toolbar {
@@ -166,6 +166,23 @@ struct PomodoroView: View {
                 .environment(manager)
                 .preferredColorScheme(.dark)
             }
+        }
+        .alert(
+            "Notifications Disabled",
+            isPresented: Binding(
+                get: { manager.notificationStatus == .denied },
+                set: { newValue in
+                    if !newValue && manager.notificationStatus == .denied {
+                        manager.notificationStatus = .unknown
+                    }
+                }
+            )
+        ) {
+            Button("OK") {
+                manager.notificationStatus = .unknown
+            }
+        } message: {
+            Text("To get alerts when a focus session ends, enable notifications for Pomodoro Timer in Settings.")
         }
     }
 }

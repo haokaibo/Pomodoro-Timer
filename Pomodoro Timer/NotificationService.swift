@@ -12,19 +12,26 @@ import UserNotifications
 class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     private let notificationID = "PomodoroTimerEnd"
     
+    /// Optional callback so higher layers can react to authorization changes.
+    var onAuthorizationChange: ((Bool, Error?) -> Void)?
+    
     override init() {
         super.init()
         UNUserNotificationCenter.current().delegate = self
     }
     
     func requestPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in
             DispatchQueue.main.async {
+                if let error {
+                    print("[NotificationService] Error requesting notification permission: \(error)")
+                }
                 if granted {
                     print("✅ Notification permission granted")
                 } else {
-                    print("❌ Notification permission denied")
+                    print("❌ Notification permission denied or restricted")
                 }
+                self?.onAuthorizationChange?(granted, error)
             }
         }
     }
@@ -39,7 +46,11 @@ class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
         let request = UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger)
         
-        UNUserNotificationCenter.current().add(request)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                print("[NotificationService] Failed to schedule completion notification: \(error)")
+            }
+        }
     }
     
     func cancelPendingNotifications() {

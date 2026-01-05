@@ -22,6 +22,24 @@ enum TimerStatus {
 /// Manages timer state and controls
 @Observable
 class TimerManager {
+    enum NotificationStatus: Equatable {
+        case unknown
+        case granted
+        case denied
+        case error(String)
+        
+        static func == (lhs: NotificationStatus, rhs: NotificationStatus) -> Bool {
+            switch (lhs, rhs) {
+            case (.unknown, .unknown), (.granted, .granted), (.denied, .denied):
+                return true
+            case (.error, .error):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+    
     private enum TimerConfig {
         static let tickInterval: Duration = .seconds(0.1)
     }
@@ -51,16 +69,29 @@ class TimerManager {
     var status: TimerStatus = .stopped
     var progress: Double = 1.0
     
+    // Notification auth state exposed for UI
+    var notificationStatus: NotificationStatus = .unknown
+    
     private var endTime: Date?
     private var timerTask: Task<Void, Never>?
     private var sessionDuration: TimeInterval = 0 // Duration at start of current session
     
     init(settingsStore: SettingsStore? = nil, notificationService: NotificationService? = nil) {
         self.settingsStore = settingsStore ?? SettingsStore()
-        self.notificationService = notificationService ?? NotificationService()
+        let service = notificationService ?? NotificationService()
+        self.notificationService = service
         self.timeLeft = self.settingsStore.focusDuration
         self.sessionDuration = self.settingsStore.focusDuration
         self.progress = 1.0
+        
+        service.onAuthorizationChange = { [weak self] granted, error in
+            guard let self = self else { return }
+            if let error {
+                self.notificationStatus = .error(error.localizedDescription)
+            } else {
+                self.notificationStatus = granted ? .granted : .denied
+            }
+        }
         
         self.notificationService.requestPermission()
         setupLifecycleObserver()

@@ -47,7 +47,12 @@ class SettingsStore {
     
     init() {
         let savedValue = UserDefaults.standard.double(forKey: focusDurationKey)
-        self.focusDuration = savedValue > 0 ? savedValue : Defaults.focusDuration
-        print("[SettingsStore] Loaded duration: \(self.focusDuration)")
+        if savedValue.isNaN || savedValue <= 0 {
+            self.focusDuration = Defaults.focusDuration
+            print("[SettingsStore] Using default focus duration due to invalid stored value: \(savedValue)")
+        } else {
+            self.focusDuration = savedValue
+            print("[SettingsStore] Loaded duration: \(self.focusDuration)")
+        }
     }
 }
