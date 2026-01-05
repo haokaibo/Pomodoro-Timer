@@ -27,10 +27,6 @@ struct PomodoroTimerApp: App {
             PomodoroView(closeAction: nil)
                 .environment(timerManager)
                 .preferredColorScheme(.dark)
-                // 2. Request Notification Permission when iOS app launches
-                .onAppear {
-                    timerManager.requestNotificationPermission()
-                }
         }
         .modelContainer(for: FocusSession.self)
         #endif
@@ -81,7 +77,6 @@ struct PomodoroTimerApp: App {
                     
                     windowController?.show()
                     isTimerVisible = true
-                    timerManager.requestNotificationPermission()
                 }
             }
             .onChange(of: timerManager.focusDuration) { oldValue, newValue in
