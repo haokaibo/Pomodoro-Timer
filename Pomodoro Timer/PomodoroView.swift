@@ -14,26 +14,8 @@ struct PomodoroView: View {
     @State private var isHovering = false
     @State private var showSettings = false
     
-    // --- 1. OPTIMIZED SIZES ---
-    #if os(iOS)
-    private let ringSize: CGFloat = 280
-    private let minuteFontSize: CGFloat = 80
-    private let secondFontSize: CGFloat = 24
-    private let containerSize: CGSize? = nil
-    #else
-    // macOS Widget Sizes (Fixed for Readability)
-    private let ringSize: CGFloat = 130 // Increased to fill space better
-    private let minuteFontSize: CGFloat = 48 // Larger, bolder text
-    private let secondFontSize: CGFloat = 16 // More legible seconds
-    private let containerSize: CGSize? = CGSize(width: 200, height: 220)
-    #endif
-    
     var showControls: Bool {
-        #if os(iOS)
-        return true
-        #else
-        return isHovering
-        #endif
+        PlatformConfig.isIOS ? true : isHovering
     }
     
     private var secondsAnimation: Animation? {
@@ -42,15 +24,7 @@ struct PomodoroView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // --- 2. FIX LAYOUT LOGIC ---
-            // On iOS: Detect rotation.
-            // On macOS: Always force "False" (Portrait) so we stack vertically.
-            // This prevents the ring from trying to be 220px wide and clipping.
-            #if os(iOS)
-            let isLandscape = geo.size.width > geo.size.height
-            #else
-            let isLandscape = false
-            #endif
+            let isLandscape = PlatformConfig.isIOS ? (geo.size.width > geo.size.height) : false
             
             // Dynamic Layouts
             let mainLayout = isLandscape ? AnyLayout(HStackLayout(spacing: 50)) : AnyLayout(VStackLayout(spacing: 20))
@@ -58,13 +32,14 @@ struct PomodoroView: View {
         
             ZStack(alignment: .topTrailing) {
                 // BACKGROUND
-                #if os(macOS)
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(Color.black.opacity(0.85))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.1), lineWidth: 1))
-                #else
-                Color.black.ignoresSafeArea()
-                #endif
+                if PlatformConfig.isMacOS {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(Color.black.opacity(0.85))
+                        .overlay(RoundedRectangle(cornerRadius: 20)
+                        .stroke(Color.white.opacity(0.1), lineWidth: 1))
+                } else {
+                    Color.black.ignoresSafeArea()
+                }
                 
                 // MAIN CONTENT
                 mainLayout {
@@ -91,9 +66,9 @@ struct PomodoroView: View {
                         .padding(18)
                         
                         // Text Display
-                        VStack(spacing: 0) { // Tighter spacing
+                        VStack(spacing: 0) {
                             Text(manager.minutesString)
-                                .font(.system(size: minuteFontSize, weight: .bold, design: .rounded))
+                                .font(.system(size: UIConfig.TimerView.minuteFontSize, weight: .bold, design: .rounded))
                                 .foregroundColor(.white)
                                 .monospacedDigit()
                                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
@@ -101,17 +76,16 @@ struct PomodoroView: View {
                                 .minimumScaleFactor(0.8)
                             
                             Text(manager.secondsString)
-                                .font(.system(size: secondFontSize, weight: .medium, design: .rounded))
+                                .font(.system(size: UIConfig.TimerView.secondFontSize, weight: .medium, design: .rounded))
                                 .foregroundColor(.neonCyan)
                                 .monospacedDigit()
-                                .padding(.top, -2) // Pull seconds up slightly
+                                .padding(.top, -2)
                         }
                         .offset(y: -2)
                     }
-                    // --- 3. FIX FRAME SIZE ---
                     .frame(
-                        width: ringSize,
-                        height: ringSize
+                        width: UIConfig.TimerView.ringSize,
+                        height: UIConfig.TimerView.ringSize
                     )
                     
                     // --- CONTROLS COMPONENT ---
@@ -126,29 +100,28 @@ struct PomodoroView: View {
                             if manager.status == .running { manager.pause() }
                             else { manager.start() }
                         }
-                        // --- SETTINGS BUTTON (FIXED) ---
-                        #if os(iOS)
-                        // iOS: Use Button with Sheet
-                        MiniControlIcon(icon: "gearshape.fill") {
-                            showSettings = true
-                        }
-                        #elseif os(macOS)
-                        // macOS: Use SettingsLink (The only valid way to open Settings in modern SwiftUI)
-                        SettingsLink {
-                            // We manually replicate the MiniControlIcon look here
-                            // so it matches the other buttons perfectly.
-                            ZStack {
-                                Circle()
-                                    .fill(Color.white.opacity(0.1))
-                                    .frame(width: 26, height: 26) // Same size as MiniControlIcon
-                                
-                                Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 12, weight: .bold)) // Same font as MiniControlIcon
-                                    .foregroundColor(.white)
+                        
+                        // Settings Button
+                        if PlatformConfig.isIOS {
+                            MiniControlIcon(icon: "gearshape.fill") {
+                                showSettings = true
                             }
+                        } else {
+                            #if os(macOS)
+                            SettingsLink {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.white.opacity(0.1))
+                                        .frame(width: UIConfig.ControlButton.secondarySize, height: UIConfig.ControlButton.secondarySize)
+                                    
+                                    Image(systemName: "gearshape.fill")
+                                        .font(.system(size: UIConfig.ControlButton.secondaryIconFont, weight: .bold))
+                                        .foregroundColor(.white)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            #endif
                         }
-                        .buttonStyle(.plain) // Removes standard link styling (blue text/underline)
-                        #endif
                     }
                     // On Mac, we need a bit of padding at bottom so buttons don't touch the edge
                     .padding(.bottom, isLandscape ? 0 : 15)
@@ -171,22 +144,21 @@ struct PomodoroView: View {
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) { self.isHovering = hovering }
         }
-        .frame(width: containerSize?.width, height: containerSize?.height)
-        #if os(iOS)
-        // SETTINGS SHEET
+        .frame(width: UIConfig.TimerView.containerSize?.width, height: UIConfig.TimerView.containerSize?.height)
         .sheet(isPresented: $showSettings) {
-           NavigationStack {
-               SettingsView()
-                   .toolbar {
-                       ToolbarItem(placement: .confirmationAction) {
-                           Button("Done") { showSettings = false }
-                       }
-                   }
-           }
-           .environment(manager)
-           .preferredColorScheme(.dark)
-       }
-       #endif
+        if PlatformConfig.isIOS {
+                NavigationStack {
+                    SettingsView()
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showSettings = false }
+                            }
+                        }
+                }
+                .environment(manager)
+                .preferredColorScheme(.dark)
+            }
+        }
     }
 }
 // Helper: Control Button
@@ -195,18 +167,13 @@ struct MiniControlIcon: View {
     var isPrimary: Bool = false
     let action: () -> Void
     
-    // Logic to determine size based on OS
-    #if os(iOS)
-    // iPhone Sizes (Touch Friendly)
-    // Primary (Play): 72pt | Secondary: 50pt
-    private var size: CGFloat { isPrimary ? 72 : 50 }
-    private var iconFont: CGFloat { isPrimary ? 32 : 20 }
-    #else
-    // macOS Sizes (Mouse Friendly - Original)
-    // Primary (Play): 32pt | Secondary: 26pt
-    private var size: CGFloat { isPrimary ? 32 : 26 }
-    private var iconFont: CGFloat { isPrimary ? 14 : 12 }
-    #endif
+    private var size: CGFloat {
+        isPrimary ? UIConfig.ControlButton.primarySize : UIConfig.ControlButton.secondarySize
+    }
+    
+    private var iconFont: CGFloat {
+        isPrimary ? UIConfig.ControlButton.primaryIconFont : UIConfig.ControlButton.secondaryIconFont
+    }
     
     var body: some View {
         Button(action: action) {

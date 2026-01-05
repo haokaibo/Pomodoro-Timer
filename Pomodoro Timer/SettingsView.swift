@@ -27,25 +27,24 @@ struct SettingsView: View {
         @Bindable var bindableManager = manager
         
         VStack {
-            #if os(macOS)
-            macOSLayout($bindableManager)
-            #else
-            iOSLayout($bindableManager)
-            #endif
+            if PlatformConfig.isMacOS {
+                macOSLayout($bindableManager)
+                    .padding()
+                    .frame(width: UIConfig.SettingsView.width, height: UIConfig.SettingsView.height)
+            } else {
+                iOSLayout($bindableManager)
+            }
         }
-        #if os(macOS)
-        .padding()
-        .frame(width: 350, height: 320)
-        #endif
         .navigationTitle("Timer Settings")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .if(PlatformConfig.isIOS) { view in
+            view.navigationBarTitleDisplayMode(.inline)
+        }
         #endif
     }
     
     // MARK: - Subviews
     
-    #if os(macOS)
     func macOSLayout(_ bindableManager: Bindable<TimerManager>) -> some View {
         VStack(spacing: 20) {
             GroupBox(label: Label("Focus Duration", systemImage: "timer").bold()) {
@@ -101,9 +100,8 @@ struct SettingsView: View {
             Spacer()
         }
     }
-    #endif
     
-    #if os(iOS)
+    
     func iOSLayout(_ bindableManager: Bindable<TimerManager>) -> some View {
         GeometryReader { geo in
             let isLandscape = geo.size.width > geo.size.height
@@ -195,16 +193,20 @@ struct SettingsView: View {
             Picker("Minutes", selection: bindableManager.settingsMinutes) {
                 ForEach(0..<121) { min in Text("\(min) min").tag(min) }
             }
-            .pickerStyle(.wheel)
             .frame(maxWidth: .infinity)
             .clipped()
+            #if os(iOS)
+            .pickerStyle(.wheel)
+            #endif
             
             Picker("Seconds", selection: bindableManager.settingsSeconds) {
                 ForEach(0..<60) { sec in Text("\(sec) sec").tag(sec) }
             }
-            .pickerStyle(.wheel)
             .frame(maxWidth: .infinity)
             .clipped()
+            #if os(iOS)
+            .pickerStyle(.wheel)
+            #endif
         }
     }
     
@@ -229,7 +231,17 @@ struct SettingsView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: 60)
-                    .background(manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 ? Color.blue : Color(.systemGray5))
+                    .background({
+                        if manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 {
+                            Color.blue
+                        } else {
+                            #if os(iOS)
+                            Color(uiColor: .systemGray5)
+                            #else
+                            Color.gray.opacity(0.2)
+                            #endif
+                        }
+                    }())
                     .foregroundColor(manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 ? .white : .primary)
                     .cornerRadius(10)
                 }
@@ -248,7 +260,6 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
         }
     }
-    #endif
 }
 
 struct SettingsView_Previews: PreviewProvider {
