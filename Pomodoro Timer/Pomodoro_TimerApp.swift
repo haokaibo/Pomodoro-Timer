@@ -12,7 +12,7 @@ import UserNotifications // 1. Import UserNotifications
 @main
 struct PomodoroTimerApp: App {
     // This initializes the manager (and its delegate logic)
-    @StateObject private var timerManager = TimerManager()
+    @State private var timerManager = TimerManager()
     
     // Store the controller
     #if os(macOS)
@@ -25,7 +25,7 @@ struct PomodoroTimerApp: App {
         #if os(iOS)
         WindowGroup {
             PomodoroView(closeAction: nil)
-                .environmentObject(timerManager)
+                .environment(timerManager)
                 .preferredColorScheme(.dark)
                 // 2. Request Notification Permission when iOS app launches
                 .onAppear {
@@ -96,7 +96,7 @@ struct PomodoroTimerApp: App {
         // Standard Settings Window
         Settings {
             SettingsView()
-                .environmentObject(timerManager)
+                .environment(timerManager)
                 .preferredColorScheme(.dark)
         }
         #endif

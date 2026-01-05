@@ -5,10 +5,11 @@
 //  Created by Kaibo Hao on 2026-01-03.
 //
 
-import Combine
 import SwiftUI
 import SwiftData
 import UserNotifications
+
+import Observation // new framework
 
 #if os(iOS)
 import UIKit
@@ -20,15 +21,24 @@ enum TimerStatus {
     case running, paused, stopped
 }
 
-class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+@Observable
+class TimerManager: NSObject, UNUserNotificationCenterDelegate {
 
-    // Shared defaults
-    @AppStorage("focusDuration") var focusDuration: TimeInterval = 1500 {
+    // NOTE: @AppStorage does not work directly inside @Observable classes yet.
+    // We use standard UserDefaults with manual accessors for now,
+    // or wrap it in a separate struct. For simplicity, we use manual accessors here
+    
+    // 1. Make this a STORED property so @Observable can track it.
+    // 2. Load default value from UserDefaults in init().
+    // 3. Save to UserDefaults in didSe
+    var focusDuration: TimeInterval = 1500 {
         didSet {
-            if status == .stopped {
-                timeLeft = focusDuration
-                progress = 1.0
-            }
+                UserDefaults.standard.set(focusDuration, forKey: "focusDuration")
+                // Update UI immediately if stopped
+                if status == .stopped {
+                    timeLeft = focusDuration
+                    progress = 1.0
+                }
         }
     }
     
@@ -43,24 +53,37 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
     }
     
     // Live data
-    @Published var timeLeft: TimeInterval = 1500
-    @Published var status: TimerStatus = .stopped
-    @Published var progress: Double = 1.0
+    var timeLeft: TimeInterval = 1500
+    var status: TimerStatus = .stopped
+    var progress: Double = 1.0
     
     private var endTime: Date?
-    private var timer: AnyCancellable?
     private let notificationID = "PomodoroTimerEnd"
+    
+    // 2. USE A TASK FOR CONCURRENCY INSTEAD OF COMBINE TIMER
+    private var timerTask: Task<Void, Never>?
     
     override init() {
         super.init()
-        self.timeLeft = UserDefaults.standard.double(forKey: "focusDuration")
-        if self.timeLeft == 0 { self.timeLeft = 1500 }
+        
+        // --- 2. LOAD SAVED DURATION ON LAUNCH ---
+        let savedValue = UserDefaults.standard.double(forKey: "focusDuration")
+        if savedValue > 0 {
+            // Found a saved user setting (e.g., 300 for 5 min)
+            self.focusDuration = savedValue
+            self.timeLeft = savedValue
+            print("[TimerManager] Loaded saved duration: \(savedValue)")
+        } else {
+            // No save found, default to 25 min
+            self.focusDuration = 1500
+            self.timeLeft = 1500
+            print("[TimerManager] No save found, defaulting to 25:00")
+        }
         self.progress = 1.0
         
         // Setup Delegate
         UNUserNotificationCenter.current().delegate = self
         requestNotificationPermission()
-        
         setupLifecycleObserver()
     }
     
@@ -104,16 +127,27 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
         // Schedule the background safety notification
         scheduleNotification(seconds: timeLeft)
         
-        timer = Timer.publish(every: 0.1, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in
-                self?.tick()
+        // 3. START STRUCTURED CONCURRENCY TASK
+        timerTask?.cancel()
+        timerTask = Task {
+            // Loop roughly every 0.1 seconds
+            // ContinuousClock is the modern standard for time
+            while !Task.isCancelled {
+                // Sleep for 0.1s
+                try? await Task.sleep(for: .seconds(0.1))
+                
+                // Jump back to Main Actor to update UI
+                await MainActor.run {
+                    self.tick()
+                }
             }
+        }
     }
     
     func pause() {
         status = .paused
-        timer?.cancel()
+        timerTask?.cancel() // Kill the async task
+        timerTask = nil
         cancelNotification() // Cancel pending if manually paused
         endTime = nil
         toggleIdleTimer(false)
@@ -133,7 +167,8 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
     // Internal helper to control whether we kill the notification
     private func internalStop(shouldCancelNotification: Bool) {
         status = .stopped
-        timer?.cancel()
+        timerTask?.cancel()
+        timerTask = nil
         endTime = nil
         
         toggleIdleTimer(false)
@@ -165,16 +200,11 @@ class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate
             // The timer finished naturally.
             // 1. Do NOT call cancelNotification().
             // 2. Stop the timer logic, but leave the notification alone so it delivers.
-            
             internalStop(shouldCancelNotification: false)
             
             // 3. Reset the UI for the next run
             timeLeft = focusDuration
             progress = 1.0
-            
-            // 4. Force a "Foreground" notification just in case the scheduled one drifted
-            // This ensures you see it while debugging on Mac
-//            sendImmediateNotification()
         }
     }
     

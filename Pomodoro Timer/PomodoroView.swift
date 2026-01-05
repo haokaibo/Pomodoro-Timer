@@ -13,7 +13,7 @@ extension Color {
 }
 
 struct PomodoroView: View {
-    @EnvironmentObject var manager: TimerManager
+    @Environment(TimerManager.self) var manager
     var closeAction: (() -> Void)?
     
     @State private var isHovering = false
@@ -188,7 +188,7 @@ struct PomodoroView: View {
                        }
                    }
            }
-           .environmentObject(manager)
+           .environment(manager)
            .preferredColorScheme(.dark)
        }
        #endif
@@ -234,6 +234,6 @@ struct MiniControlIcon: View {
 struct PomodoroView_Previews: PreviewProvider {
     static var previews: some View {
         PomodoroView(closeAction: {})
-            .environmentObject(TimerManager())
+            .environment(TimerManager())
     }
 }

@@ -47,7 +47,7 @@ class FloatingTimerController {
         let contentView = PomodoroView(closeAction: { [weak self] in
             self?.hide()
             self?.onWindowClosed?()
-        }).environmentObject(timerManager)
+        }).environment(timerManager)
         
         panel.contentView = NSHostingView(rootView: contentView)
         

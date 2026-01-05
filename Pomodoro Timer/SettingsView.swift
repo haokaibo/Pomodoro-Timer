@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject var manager: TimerManager
+    @Environment(TimerManager.self) var manager
     
     // Formatter for macOS input
     private var numberFormatter: NumberFormatter {
@@ -23,11 +23,14 @@ struct SettingsView: View {
     ]
     
     var body: some View {
+        // 1. Create the Bindable wrapper here
+        @Bindable var bindableManager = manager
+        
         VStack {
             #if os(macOS)
-            macOSLayout
+            macOSLayout($bindableManager)
             #else
-            iOSLayout
+            iOSLayout($bindableManager)
             #endif
         }
         #if os(macOS)
@@ -43,25 +46,26 @@ struct SettingsView: View {
     // MARK: - Subviews
     
     #if os(macOS)
-    var macOSLayout: some View {
+    func macOSLayout(_ bindableManager: Bindable<TimerManager>) -> some View {
         VStack(spacing: 20) {
             GroupBox(label: Label("Focus Duration", systemImage: "timer").bold()) {
                 Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 12) {
                     GridRow {
                         Text("Minutes").foregroundColor(.secondary).gridColumnAlignment(.trailing)
                         HStack(spacing: 5) {
-                            TextField("0", value: $manager.settingsMinutes, formatter: numberFormatter)
+                            // Use bindableManager for bindings
+                            TextField("0", value: bindableManager.settingsMinutes, formatter: numberFormatter)
                                 .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
-                            Stepper("", value: $manager.settingsMinutes, in: 0...120).labelsHidden()
+                            Stepper("", value: bindableManager.settingsMinutes, in: 0...120).labelsHidden()
                             Text("min").font(.caption).foregroundColor(.secondary)
                         }
                     }
                     GridRow {
                         Text("Seconds").foregroundColor(.secondary)
                         HStack(spacing: 5) {
-                            TextField("0", value: $manager.settingsSeconds, formatter: numberFormatter)
+                            TextField("0", value: bindableManager.settingsSeconds, formatter: numberFormatter)
                                 .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
-                            Stepper("", value: $manager.settingsSeconds, in: 0...59).labelsHidden()
+                            Stepper("", value: bindableManager.settingsSeconds, in: 0...59).labelsHidden()
                             Text("sec").font(.caption).foregroundColor(.secondary)
                         }
                     }
@@ -100,7 +104,7 @@ struct SettingsView: View {
     #endif
     
     #if os(iOS)
-    var iOSLayout: some View {
+    func iOSLayout(_ bindableManager: Bindable<TimerManager>) -> some View {
         GeometryReader { geo in
             let isLandscape = geo.size.width > geo.size.height
             
@@ -125,7 +129,8 @@ struct SettingsView: View {
                             Divider()
                             
                             // Right: Custom Time Pickers (Remaining Width)
-                            PickerView
+                            // Pass bindableManager to PickerView
+                            PickerView(bindableManager)
                                 .frame(height: 100) // Reduced height for landscape
                         }
                     }
@@ -147,7 +152,7 @@ struct SettingsView: View {
                     .listRowBackground(Color.clear)
                     
                     Section(header: Text("Custom Time")) {
-                        PickerView
+                        PickerView(bindableManager)
                             .frame(height: 140)
                     }
                     
@@ -184,16 +189,17 @@ struct SettingsView: View {
     
     // 2. Wheel Pickers
     @ViewBuilder
-    var PickerView: some View {
+    func PickerView(_ bindableManager: Bindable<TimerManager>) -> some View {
         HStack(spacing: 0) {
-            Picker("Minutes", selection: $manager.settingsMinutes) {
+            // Use bindableManager for bindings
+            Picker("Minutes", selection: bindableManager.settingsMinutes) {
                 ForEach(0..<121) { min in Text("\(min) min").tag(min) }
             }
             .pickerStyle(.wheel)
             .frame(maxWidth: .infinity)
             .clipped()
             
-            Picker("Seconds", selection: $manager.settingsSeconds) {
+            Picker("Seconds", selection: bindableManager.settingsSeconds) {
                 ForEach(0..<60) { sec in Text("\(sec) sec").tag(sec) }
             }
             .pickerStyle(.wheel)
@@ -248,6 +254,6 @@ struct SettingsView: View {
 struct SettingsView_Previews: PreviewProvider {
     static var previews: some View {
         SettingsView()
-            .environmentObject(TimerManager())
+            .environment(TimerManager())
     }
 }
