@@ -22,6 +22,10 @@ enum TimerStatus {
 /// Manages timer state and controls
 @Observable
 class TimerManager {
+    private enum TimerConfig {
+        static let tickInterval: Duration = .seconds(0.1)
+    }
+    
     // Dependencies
     private let settingsStore: SettingsStore
     private let notificationService: NotificationService
@@ -124,11 +128,9 @@ class TimerManager {
         // 3. START STRUCTURED CONCURRENCY TASK
         timerTask?.cancel()
         timerTask = Task {
-            // Loop roughly every 0.1 seconds
-            // ContinuousClock is the modern standard for time
+            // Loop at a fixed tick interval to keep UI responsive without wasting battery
             while !Task.isCancelled {
-                // Sleep for 0.1s
-                try? await Task.sleep(for: .seconds(0.1))
+                try? await Task.sleep(for: TimerConfig.tickInterval)
                 
                 // Jump back to Main Actor to update UI
                 await MainActor.run {

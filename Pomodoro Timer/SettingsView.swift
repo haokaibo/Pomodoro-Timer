@@ -3,12 +3,21 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(TimerManager.self) var manager
     
+    private enum SettingsConfig {
+        static let maxMinutes = 120
+        static let maxSeconds = 59
+        static let minuteRange = 0..<121
+        static let secondRange = 0..<60
+        static let presetMinColumnWidth: CGFloat = 80
+        static let presetHeight: CGFloat = 60
+    }
+    
     // Formatter for macOS input
     private var numberFormatter: NumberFormatter {
         let formatter = NumberFormatter()
         formatter.numberStyle = .none
         formatter.minimum = 0
-        formatter.maximum = 120
+        formatter.maximum = NSNumber(value: SettingsConfig.maxMinutes)
         return formatter
     }
     
@@ -55,7 +64,7 @@ struct SettingsView: View {
                             // Use bindableManager for bindings
                             TextField("0", value: bindableManager.settingsMinutes, formatter: numberFormatter)
                                 .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
-                            Stepper("", value: bindableManager.settingsMinutes, in: 0...120).labelsHidden()
+                            Stepper("", value: bindableManager.settingsMinutes, in: 0...SettingsConfig.maxMinutes).labelsHidden()
                             Text("min").font(.caption).foregroundColor(.secondary)
                         }
                     }
@@ -64,7 +73,7 @@ struct SettingsView: View {
                         HStack(spacing: 5) {
                             TextField("0", value: bindableManager.settingsSeconds, formatter: numberFormatter)
                                 .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
-                            Stepper("", value: bindableManager.settingsSeconds, in: 0...59).labelsHidden()
+                            Stepper("", value: bindableManager.settingsSeconds, in: 0...SettingsConfig.maxSeconds).labelsHidden()
                             Text("sec").font(.caption).foregroundColor(.secondary)
                         }
                     }
@@ -73,7 +82,7 @@ struct SettingsView: View {
             }
             
             GroupBox(label: Label("Quick Presets", systemImage: "bolt.fill").bold()) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: SettingsConfig.presetMinColumnWidth))], spacing: 10) {
                     ForEach(presets, id: \.0) { preset in
                         let isSelected = manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0
                         Button(action: {
@@ -191,7 +200,7 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             // Use bindableManager for bindings
             Picker("Minutes", selection: bindableManager.settingsMinutes) {
-                ForEach(0..<121) { min in Text("\(min) min").tag(min) }
+                ForEach(SettingsConfig.minuteRange, id: \.self) { min in Text("\(min) min").tag(min) }
             }
             .frame(maxWidth: .infinity)
             .clipped()
@@ -200,7 +209,7 @@ struct SettingsView: View {
             #endif
             
             Picker("Seconds", selection: bindableManager.settingsSeconds) {
-                ForEach(0..<60) { sec in Text("\(sec) sec").tag(sec) }
+                ForEach(SettingsConfig.secondRange, id: \.self) { sec in Text("\(sec) sec").tag(sec) }
             }
             .frame(maxWidth: .infinity)
             .clipped()
@@ -213,7 +222,7 @@ struct SettingsView: View {
     // 3. Presets Grid
     @ViewBuilder
     var PresetsGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: SettingsConfig.presetMinColumnWidth))], spacing: 12) {
             ForEach(presets, id: \.0) { preset in
                 Button(action: {
                     withAnimation {
@@ -230,7 +239,7 @@ struct SettingsView: View {
                             .textCase(.uppercase)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 60)
+                    .frame(height: SettingsConfig.presetHeight)
                     .background({
                         if manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 {
                             Color.blue

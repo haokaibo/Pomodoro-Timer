@@ -11,6 +11,12 @@ struct PomodoroView: View {
     @Environment(TimerManager.self) var manager
     var closeAction: (() -> Void)?
     
+    private enum AnimationConfig {
+        static let fastSecondsThreshold: Double = 0.98
+        static let fastSecondsDuration: Double = 0.5
+        static let slowSecondsDuration: Double = 1.0
+    }
+    
     @State private var isHovering = false
     @State private var showSettings = false
     
@@ -19,7 +25,9 @@ struct PomodoroView: View {
     }
     
     private var secondsAnimation: Animation? {
-        return manager.secondsRingProgress > 0.98 ? .linear(duration: 0.5) : .linear(duration: 1.0)
+        let isAlmostFullSecond = manager.secondsRingProgress > AnimationConfig.fastSecondsThreshold
+        let duration = isAlmostFullSecond ? AnimationConfig.fastSecondsDuration : AnimationConfig.slowSecondsDuration
+        return .linear(duration: duration)
     }
 
     var body: some View {

@@ -11,8 +11,11 @@ import Observation
 /// Manages persistent app settings using UserDefaults
 @Observable
 class SettingsStore {
+    private enum Defaults {
+        static let focusDuration: TimeInterval = 25 * 60 // 25 minutes
+    }
+    
     private let focusDurationKey = "focusDuration"
-    private let defaultDuration: TimeInterval = 1500 // 25 minutes
     
     var focusDuration: TimeInterval {
         didSet {
@@ -32,7 +35,7 @@ class SettingsStore {
     
     init() {
         let savedValue = UserDefaults.standard.double(forKey: focusDurationKey)
-        self.focusDuration = savedValue > 0 ? savedValue : defaultDuration
+        self.focusDuration = savedValue > 0 ? savedValue : Defaults.focusDuration
         print("[SettingsStore] Loaded duration: \(self.focusDuration)")
     }
 }
