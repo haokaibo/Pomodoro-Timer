@@ -84,10 +84,9 @@ struct SettingsView: View {
             GroupBox(label: Label("Quick Presets", systemImage: "bolt.fill").bold()) {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: SettingsConfig.presetMinColumnWidth))], spacing: 10) {
                     ForEach(presets, id: \.0) { preset in
-                        let isSelected = manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0
+                        let isSelected = isPresetSelected(preset.1)
                         Button(action: {
-                            manager.settingsMinutes = preset.1
-                            manager.settingsSeconds = 0
+                            applyPreset(preset.1, animated: false)
                         }) {
                             Text("\(preset.1) min").frame(maxWidth: .infinity)
                         }
@@ -225,10 +224,7 @@ struct SettingsView: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: SettingsConfig.presetMinColumnWidth))], spacing: 12) {
             ForEach(presets, id: \.0) { preset in
                 Button(action: {
-                    withAnimation {
-                        manager.settingsMinutes = preset.1
-                        manager.settingsSeconds = 0
-                    }
+                    applyPreset(preset.1, animated: true)
                 }) {
                     VStack(spacing: 2) {
                         Text("\(preset.1)")
@@ -241,7 +237,7 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: SettingsConfig.presetHeight)
                     .background({
-                        if manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 {
+                        if isPresetSelected(preset.1) {
                             Color.blue
                         } else {
                             #if os(iOS)
@@ -251,13 +247,31 @@ struct SettingsView: View {
                             #endif
                         }
                     }())
-                    .foregroundColor(manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 ? .white : .primary)
+                    .foregroundColor(isPresetSelected(preset.1) ? .white : .primary)
                     .cornerRadius(10)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.vertical, 8)
+    }
+    
+    private func isPresetSelected(_ minutes: Int) -> Bool {
+        manager.settingsMinutes == minutes && manager.settingsSeconds == 0
+    }
+    
+    private func applyPreset(_ minutes: Int, animated: Bool) {
+        let update = {
+            manager.settingsMinutes = minutes
+            manager.settingsSeconds = 0
+        }
+        if animated {
+            withAnimation {
+                update()
+            }
+        } else {
+            update()
+        }
     }
     
     @ViewBuilder
