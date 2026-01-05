@@ -10,17 +10,21 @@ import SwiftUI
 import SwiftData
 import UserNotifications
 
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
+
 enum TimerStatus {
     case running, paused, stopped
 }
 
-class TimerManager: ObservableObject {
+class TimerManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
 
-    // 1. AppStorage holds the "Source of Truth" in total seconds
+    // Shared defaults
     @AppStorage("focusDuration") var focusDuration: TimeInterval = 1500 {
         didSet {
-            // 2. Observer: If the user changes settings while timer is stopped,
-            // update the display immediately.
             if status == .stopped {
                 timeLeft = focusDuration
                 progress = 1.0
@@ -28,56 +32,71 @@ class TimerManager: ObservableObject {
         }
     }
     
-    // 3. Computed Properties for your Settings Picker
-    // Bind your SettingsView pickers to these variables.
     var settingsMinutes: Int {
         get { Int(focusDuration) / 60 }
-        set {
-            let newDuration = TimeInterval((newValue * 60) + settingsSeconds)
-            focusDuration = newDuration
-        }
+        set { focusDuration = TimeInterval((newValue * 60) + settingsSeconds) }
     }
     
     var settingsSeconds: Int {
         get { Int(focusDuration) % 60 }
-        set {
-            let newDuration = TimeInterval((settingsMinutes * 60) + newValue)
-            focusDuration = newDuration
-        }
+        set { focusDuration = TimeInterval((settingsMinutes * 60) + newValue) }
     }
     
     // Live data
     @Published var timeLeft: TimeInterval = 1500
-    @Published var startTime: Date?
     @Published var status: TimerStatus = .stopped
-    @Published var progress: Double = 1.0 // 1.0 = Full, 0.0 = Empty
+    @Published var progress: Double = 1.0
     
-    // NOTE: @Environment cannot be used inside a class. It only works in Views.
-    // To save data, pass the ModelContext from the View to the save function.
-    // @Environment(\.modelContext) var context
-    
+    // 1. New Property: The specific time the timer SHOULD end
+    private var endTime: Date?
     private var timer: AnyCancellable?
+    private let notificationID = "PomodoroTimerEnd"
     
-    init() {
-        // Initialize with the saved duration from AppStorage
+    override init() {
+        super.init()
         self.timeLeft = UserDefaults.standard.double(forKey: "focusDuration")
-        // Handle edge case where default might be 0 if key doesn't exist yet
         if self.timeLeft == 0 { self.timeLeft = 1500 }
         self.progress = 1.0
+        
+        requestNotificationPermission()
+        UNUserNotificationCenter.current().delegate = self
+        
+        // 2. Setup Lifecycle Observer (Forces update when app opens)
+        setupLifecycleObserver()
     }
+    
+    private func setupLifecycleObserver() {
+        #if os(iOS)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+        #elseif os(macOS)
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidBecomeActive), name: NSApplication.didBecomeActiveNotification, object: nil)
+        #endif
+    }
+    
+    @objc private func appDidBecomeActive() {
+        // Force a check immediately when user opens the app
+        if status == .running {
+            tick()
+        }
+    }
+    
+    // MARK: - Timer Actions
     
     func start() {
         guard status != .running else { return }
         
-        // Prevent starting if duration is 0
         if timeLeft <= 0 && status == .stopped {
             timeLeft = focusDuration
         }
         
         status = .running
-        startTime = Date()
         
-        timer = Timer.publish(every: 1, on: .main, in: .common)
+        // 3. Set the target end time based on current timeLeft
+        endTime = Date().addingTimeInterval(timeLeft)
+        
+        scheduleNotification(seconds: timeLeft)
+        
+        timer = Timer.publish(every: 0.1, on: .main, in: .common) // Ticking faster (0.1s) makes UI smoother
             .autoconnect()
             .sink { [weak self] _ in
                 self?.tick()
@@ -87,67 +106,75 @@ class TimerManager: ObservableObject {
     func pause() {
         status = .paused
         timer?.cancel()
+        cancelNotification()
+        // We clear endTime because pausing shifts the target time
+        endTime = nil
     }
     
-    
     func reset() {
-        status = .stopped
-        timer?.cancel()
+        stop()
         timeLeft = focusDuration
         progress = 1.0
     }
     
+    func stop() {
+        status = .stopped
+        timer?.cancel()
+        cancelNotification()
+        endTime = nil
+    }
+    
+    // 4. Updated Logic: Calculate remaining time using Date()
     private func tick() {
-        if timeLeft > 0 {
-            // Instant update of logic values.
-            // The View handles the smooth animation via .animation(.linear, value: ...)
-            timeLeft -= 1
+        guard let endTime = endTime else { return }
+        
+        // Calculate real difference
+        let remaining = endTime.timeIntervalSinceNow
+        
+        if remaining > 0 {
+            timeLeft = remaining
             progress = timeLeft / focusDuration
         } else {
+            // Time is up (or passed while in background)
             reset()
-            sendNotification()
-            // saveSession() -- Call this here if you have a reference to Context
         }
     }
     
-    // Update this signature to accept Context from the View
-    func saveSession(context: ModelContext, duration: Int, tag: String) {
-        let newSession = FocusSession(startTime: Date(), duration: duration, tag: tag)
-        context.insert(newSession)
-    }
+    // MARK: - Notification Logic
     
-    private func sendNotification() {
+    private func scheduleNotification(seconds: TimeInterval) {
         let content = UNMutableNotificationContent()
         content.title = "Session Complete"
         content.body = "Great job! Time to take a break."
         content.sound = UNNotificationSound.default
+        content.interruptionLevel = .timeSensitive
         
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+        let request = UNNotificationRequest(identifier: notificationID, content: content, trigger: trigger)
         
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error = error {
-                print("Error showing notification: \(error.localizedDescription)")
-            }
-        }
+        UNUserNotificationCenter.current().add(request)
     }
     
-    var minutesString: String {
-        let minutes = Int(timeLeft) / 60
-        return String(format: "%02d", minutes)
+    private func cancelNotification() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationID])
     }
     
-    var secondsString: String {
-        let seconds = Int(timeLeft) % 60
-        return String(format: "%02d", seconds)
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
     }
     
-    var timeString: String {
-        return minutesString + ":" + secondsString
-    }
+    // MARK: - Formatters
+    
+    var minutesString: String { String(format: "%02d", Int(timeLeft) / 60) }
+    var secondsString: String { String(format: "%02d", Int(timeLeft) % 60) }
+    var timeString: String { minutesString + ":" + secondsString }
     
     var secondsRingProgress: Double {
         let seconds = timeLeft.truncatingRemainder(dividingBy: 60)
         return (seconds == 0 && status != .stopped) ? 0.0 : seconds / 60.0
+    }
+    
+    func requestNotificationPermission() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
     }
 }

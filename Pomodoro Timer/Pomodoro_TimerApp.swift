@@ -7,9 +7,11 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications // 1. Import UserNotifications
 
 @main
 struct PomodoroTimerApp: App {
+    // This initializes the manager (and its delegate logic)
     @StateObject private var timerManager = TimerManager()
     
     // Store the controller
@@ -23,9 +25,14 @@ struct PomodoroTimerApp: App {
         #if os(iOS)
         WindowGroup {
             PomodoroView(closeAction: nil)
-                        .environmentObject(timerManager)
-                        .preferredColorScheme(.dark)
-        }.modelContainer(for: FocusSession.self)
+                .environmentObject(timerManager)
+                .preferredColorScheme(.dark)
+                // 2. Request Notification Permission when iOS app launches
+                .onAppear {
+                    timerManager.requestNotificationPermission()
+                }
+        }
+        .modelContainer(for: FocusSession.self)
         #endif
     
         #if os(macOS)
@@ -56,7 +63,6 @@ struct PomodoroTimerApp: App {
                     .foregroundStyle(Color.flowNeon)
                 
                 // 2. Text (Rendered as Image to force color)
-                // We ALWAYS show this now, even if paused.
                 if !timerManager.timeString.isEmpty {
                     Text(timerManager.timeString)
                         .monospacedDigit() // Important: Stops text from wiggling
@@ -68,6 +74,7 @@ struct PomodoroTimerApp: App {
                 if windowController == nil {
                     windowController = FloatingTimerController(timerManager: timerManager)
                     windowController?.show()
+                    isTimerVisible = true
                 }
             }
             .onChange(of: timerManager.focusDuration) { oldValue, newValue in
@@ -81,7 +88,8 @@ struct PomodoroTimerApp: App {
         
         // Standard Settings Window
         Settings {
-            SettingsView().environmentObject(timerManager)
+            SettingsView()
+                .environmentObject(timerManager)
         }
         #endif
     }
@@ -95,8 +103,6 @@ struct PomodoroTimerApp: App {
         }
     }
 }
-
-
 
 extension Color {
     // This matches the "Glowing Mint" from your image
