@@ -4,6 +4,7 @@
 //
 //  Created by Kaibo Hao on 2026-01-03.
 //
+
 import Combine
 import SwiftUI
 import SwiftData
@@ -15,34 +16,67 @@ enum TimerStatus {
 
 class TimerManager: ObservableObject {
 
-    // Shared defaults
-    @AppStorage("focusDuration") var focusDuration: TimeInterval = 1500
+    // 1. AppStorage holds the "Source of Truth" in total seconds
+    @AppStorage("focusDuration") var focusDuration: TimeInterval = 1500 {
+        didSet {
+            // 2. Observer: If the user changes settings while timer is stopped,
+            // update the display immediately.
+            if status == .stopped {
+                timeLeft = focusDuration
+                progress = 1.0
+            }
+        }
+    }
+    
+    // 3. Computed Properties for your Settings Picker
+    // Bind your SettingsView pickers to these variables.
+    var settingsMinutes: Int {
+        get { Int(focusDuration) / 60 }
+        set {
+            let newDuration = TimeInterval((newValue * 60) + settingsSeconds)
+            focusDuration = newDuration
+        }
+    }
+    
+    var settingsSeconds: Int {
+        get { Int(focusDuration) % 60 }
+        set {
+            let newDuration = TimeInterval((settingsMinutes * 60) + newValue)
+            focusDuration = newDuration
+        }
+    }
     
     // Live data
-    @Published var timeRemaining: TimeInterval = 1500
+    @Published var timeLeft: TimeInterval = 1500
     @Published var startTime: Date?
     @Published var status: TimerStatus = .stopped
     @Published var progress: Double = 1.0 // 1.0 = Full, 0.0 = Empty
-    @Environment(\.modelContext) var context
+    
+    // NOTE: @Environment cannot be used inside a class. It only works in Views.
+    // To save data, pass the ModelContext from the View to the save function.
+    // @Environment(\.modelContext) var context
     
     private var timer: AnyCancellable?
     
     init() {
-        // TODO:
-        // We manually read UserDefaults to set the initial state correctly
-        // let savedValue = UserDefaults.standard.integer(forKey: "focusDuration")
-        
-        // Initialize with saved duration
-        self.timeRemaining = focusDuration
+        // Initialize with the saved duration from AppStorage
+        self.timeLeft = UserDefaults.standard.double(forKey: "focusDuration")
+        // Handle edge case where default might be 0 if key doesn't exist yet
+        if self.timeLeft == 0 { self.timeLeft = 1500 }
         self.progress = 1.0
     }
     
     func start() {
         guard status != .running else { return }
-        status = .running
         
+        // Prevent starting if duration is 0
+        if timeLeft <= 0 && status == .stopped {
+            timeLeft = focusDuration
+        }
+        
+        status = .running
         startTime = Date()
-        // Create the timer publisher
+        
         timer = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
@@ -55,37 +89,33 @@ class TimerManager: ObservableObject {
         timer?.cancel()
     }
     
-    func stop() {
-        status = .stopped
-        timer?.cancel()
-        timeRemaining = focusDuration
-    }
     
     func reset() {
-        stop()
-        timeRemaining = focusDuration
+        status = .stopped
+        timer?.cancel()
+        timeLeft = focusDuration
         progress = 1.0
     }
     
     private func tick() {
-        if timeRemaining > 0 {
-            // Using withAnimation here ensures the progress ring moves smoothly
-            withAnimation(.linear(duration: 1.0)) {
-                timeRemaining -= 1
-                progress = timeRemaining / focusDuration
-            }
+        if timeLeft > 0 {
+            // Instant update of logic values.
+            // The View handles the smooth animation via .animation(.linear, value: ...)
+            timeLeft -= 1
+            progress = timeLeft / focusDuration
         } else {
             reset()
             sendNotification()
+            // saveSession() -- Call this here if you have a reference to Context
         }
     }
     
-    private func saveSession(date: Date, duration: Int, tag: String) {
+    // Update this signature to accept Context from the View
+    func saveSession(context: ModelContext, duration: Int, tag: String) {
         let newSession = FocusSession(startTime: Date(), duration: duration, tag: tag)
-        context.insert(newSession) // Auto-saves!
+        context.insert(newSession)
     }
     
-    // 3. Move the notification logic INSIDE this class
     private func sendNotification() {
         let content = UNMutableNotificationContent()
         content.title = "Session Complete"
@@ -103,25 +133,21 @@ class TimerManager: ObservableObject {
     }
     
     var minutesString: String {
-        let minutes = Int(timeRemaining) / 60
+        let minutes = Int(timeLeft) / 60
         return String(format: "%02d", minutes)
     }
     
     var secondsString: String {
-        let seconds = Int(timeRemaining) % 60
+        let seconds = Int(timeLeft) % 60
         return String(format: "%02d", seconds)
     }
     
-    // Helper to format string "25:00"
     var timeString: String {
         return minutesString + ":" + secondsString
     }
     
-    // Calculates the 0.0-1.0 progress for the outer "seconds" ring
     var secondsRingProgress: Double {
-        let seconds = timeRemaining.truncatingRemainder(dividingBy: 60)
-        // If it is exactly on the minute (00), show full ring, otherwise show fraction
-        return (seconds == 0 && status != .stopped) ? 1.0 : seconds / 60.0
+        let seconds = timeLeft.truncatingRemainder(dividingBy: 60)
+        return (seconds == 0 && status != .stopped) ? 0.0 : seconds / 60.0
     }
 }
-

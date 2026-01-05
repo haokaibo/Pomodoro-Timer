@@ -81,7 +81,7 @@ struct PomodoroTimerApp: App {
         
         // Standard Settings Window
         Settings {
-            SettingsView()
+            SettingsView().environmentObject(timerManager)
         }
         #endif
     }

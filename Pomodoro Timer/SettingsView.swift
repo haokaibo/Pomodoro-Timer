@@ -1,23 +1,253 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @AppStorage("focusDuration") var focusDuration: Int = 1500
+    @EnvironmentObject var manager: TimerManager
+    
+    // Formatter for macOS input
+    private var numberFormatter: NumberFormatter {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .none
+        formatter.minimum = 0
+        formatter.maximum = 120
+        return formatter
+    }
+    
+    // Presets List
+    let presets = [
+        ("Short", 5),
+        ("Long", 15),
+        ("Standard", 25),
+        ("HalfHour", 30),
+        ("Extended", 45),
+        ("Hour", 60)
+    ]
     
     var body: some View {
-        Form {
-            Picker("Focus Duration", selection: $focusDuration) {
-                Text("15 Minutes").tag(900)
-                Text("25 Minutes").tag(1500)
-                Text("45 Minutes").tag(2700)
-                Text("60 Minutes").tag(3600)
+        VStack {
+            #if os(macOS)
+            macOSLayout
+            #else
+            iOSLayout
+            #endif
+        }
+        #if os(macOS)
+        .padding()
+        .frame(width: 350, height: 320)
+        #endif
+        .navigationTitle("Timer Settings")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+    
+    // MARK: - Subviews
+    
+    #if os(macOS)
+    var macOSLayout: some View {
+        VStack(spacing: 20) {
+            GroupBox(label: Label("Focus Duration", systemImage: "timer").bold()) {
+                Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 12) {
+                    GridRow {
+                        Text("Minutes").foregroundColor(.secondary).gridColumnAlignment(.trailing)
+                        HStack(spacing: 5) {
+                            TextField("0", value: $manager.settingsMinutes, formatter: numberFormatter)
+                                .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
+                            Stepper("", value: $manager.settingsMinutes, in: 0...120).labelsHidden()
+                            Text("min").font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+                    GridRow {
+                        Text("Seconds").foregroundColor(.secondary)
+                        HStack(spacing: 5) {
+                            TextField("0", value: $manager.settingsSeconds, formatter: numberFormatter)
+                                .textFieldStyle(.roundedBorder).frame(width: 60).multilineTextAlignment(.center)
+                            Stepper("", value: $manager.settingsSeconds, in: 0...59).labelsHidden()
+                            Text("sec").font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+                }
+                .padding()
             }
-            .pickerStyle(.menu)
             
-            Text("Changes apply to the next session.")
+            GroupBox(label: Label("Quick Presets", systemImage: "bolt.fill").bold()) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 10) {
+                    ForEach(presets, id: \.0) { preset in
+                        let isSelected = manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0
+                        Button(action: {
+                            manager.settingsMinutes = preset.1
+                            manager.settingsSeconds = 0
+                        }) {
+                            Text("\(preset.1) min").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(isSelected ? .blue : nil)
+                        .controlSize(.regular)
+                    }
+                }
+                .padding(10)
+            }
+            
+            HStack {
+                Image(systemName: "info.circle")
+                Text("Changes apply immediately if the timer is stopped.")
+            }
+            .font(.caption)
+            .foregroundColor(.secondary)
+            
+            Spacer()
+        }
+    }
+    #endif
+    
+    #if os(iOS)
+    var iOSLayout: some View {
+        GeometryReader { geo in
+            let isLandscape = geo.size.width > geo.size.height
+            
+            Form {
+                if isLandscape {
+                    // ===========================================
+                    // LANDSCAPE: COMPACT LAYOUT (No Scrollbar)
+                    // ===========================================
+                    
+                    // Row 1: Time & Pickers
+                    // Note: Section Header removed to save vertical space
+                    Section {
+                        HStack(spacing: 0) {
+                            // Left: Current Duration (35% Width)
+                            VStack {
+                                Spacer()
+                                HeaderView()
+                                Spacer()
+                            }
+                            .frame(width: geo.size.width * 0.35)
+                            
+                            Divider()
+                            
+                            // Right: Custom Time Pickers (Remaining Width)
+                            PickerView
+                                .frame(height: 100) // Reduced height for landscape
+                        }
+                    }
+                    
+                    // Row 2: Presets
+                    // Note: Section Header removed to save vertical space
+                    Section {
+                        PresetsGrid
+                    }
+                    
+                } else {
+                    // ===========================================
+                    // PORTRAIT LAYOUT (Standard)
+                    // ===========================================
+                    Section {
+                        HeaderView()
+                            .padding(.vertical, 10)
+                    }
+                    .listRowBackground(Color.clear)
+                    
+                    Section(header: Text("Custom Time")) {
+                        PickerView
+                            .frame(height: 140)
+                    }
+                    
+                    Section(header: Text("Quick Presets")) {
+                        PresetsGrid
+                    }
+                    
+                    FooterSection
+                }
+            }
+            // 1. THIS HIDES THE SCROLL BAR VISUALLY
+            .scrollIndicators(.hidden)
+        }
+    }
+    
+    // --- REUSABLE COMPONENTS FOR iOS ---
+    
+    // 1. Header (Current Duration)
+    @ViewBuilder
+    func HeaderView() -> some View {
+        VStack(spacing: 4) {
+            Text("\(manager.settingsMinutes):\(String(format: "%02d", manager.settingsSeconds))")
+                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .foregroundColor(.primary)
+                .monospacedDigit()
+            
+            Text("Current Duration")
                 .font(.caption)
                 .foregroundColor(.secondary)
+                .textCase(.uppercase)
         }
-        .padding()
-        .frame(width: 300)
+        .frame(maxWidth: .infinity)
+    }
+    
+    // 2. Wheel Pickers
+    @ViewBuilder
+    var PickerView: some View {
+        HStack(spacing: 0) {
+            Picker("Minutes", selection: $manager.settingsMinutes) {
+                ForEach(0..<121) { min in Text("\(min) min").tag(min) }
+            }
+            .pickerStyle(.wheel)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            
+            Picker("Seconds", selection: $manager.settingsSeconds) {
+                ForEach(0..<60) { sec in Text("\(sec) sec").tag(sec) }
+            }
+            .pickerStyle(.wheel)
+            .frame(maxWidth: .infinity)
+            .clipped()
+        }
+    }
+    
+    // 3. Presets Grid
+    @ViewBuilder
+    var PresetsGrid: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 12) {
+            ForEach(presets, id: \.0) { preset in
+                Button(action: {
+                    withAnimation {
+                        manager.settingsMinutes = preset.1
+                        manager.settingsSeconds = 0
+                    }
+                }) {
+                    VStack(spacing: 2) {
+                        Text("\(preset.1)")
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                        Text("min")
+                            .font(.caption2)
+                            .textCase(.uppercase)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 60)
+                    .background(manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 ? Color.blue : Color(.systemGray5))
+                    .foregroundColor(manager.settingsMinutes == preset.1 && manager.settingsSeconds == 0 ? .white : .primary)
+                    .cornerRadius(10)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+    
+    @ViewBuilder
+    var FooterSection: some View {
+        Section {
+        } footer: {
+            Text("Changes are applied immediately if the timer is stopped.")
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+    #endif
+}
+
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        SettingsView()
+            .environmentObject(TimerManager())
     }
 }

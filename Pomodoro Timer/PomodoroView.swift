@@ -7,160 +7,171 @@
 
 import SwiftUI
 
-// Match the specific Cyan color from your original image reference
 extension Color {
-    static let neonCyan = Color(red: 0.44, green: 1.0, blue: 0.91) // ~ #6fffe9
-    static let darkBg = Color(red: 0.11, green: 0.11, blue: 0.12)  // Apple Dark Grey
+    static let neonCyan = Color(red: 0.44, green: 1.0, blue: 0.91)
+    static let darkBg = Color(red: 0.11, green: 0.11, blue: 0.12)
 }
 
-
-
-import SwiftUI
-
 struct PomodoroView: View {
-    // 1. Receive the manager injected by the Controller
     @EnvironmentObject var manager: TimerManager
-    
-    // 2. Receive the close action from the Controller
     var closeAction: (() -> Void)?
     
-    // State to handle hover effects for a cleaner "widget" look
     @State private var isHovering = false
+    @State private var showSettings = false
     
-    // Responsive sizing
+    // --- 1. OPTIMIZED SIZES ---
     #if os(iOS)
-    // iPhone sizes (Larger)
     private let ringSize: CGFloat = 280
     private let minuteFontSize: CGFloat = 80
     private let secondFontSize: CGFloat = 24
-    private let containerSize: CGSize? = nil // Full screen
+    private let containerSize: CGSize? = nil
     #else
-    // Mac sizes (Widget)
-    private let ringSize: CGFloat = 110
-    private let minuteFontSize: CGFloat = 38
-    private let secondFontSize: CGFloat = 14
-    private let containerSize: CGSize? = CGSize(width: 220, height: 180)
+    // macOS Widget Sizes (Fixed for Readability)
+    private let ringSize: CGFloat = 130 // Increased to fill space better
+    private let minuteFontSize: CGFloat = 48 // Larger, bolder text
+    private let secondFontSize: CGFloat = 16 // More legible seconds
+    private let containerSize: CGSize? = CGSize(width: 200, height: 220)
     #endif
     
-    // Check if controls should be visible
     var showControls: Bool {
         #if os(iOS)
-        return true // Always show on iPhone
+        return true
         #else
-        return isHovering // Only show on Hover on Mac
+        return isHovering
         #endif
     }
     
-    // Animation logic for the seconds ring (Smooth tick, instant reset)
     private var secondsAnimation: Animation? {
         return manager.secondsRingProgress > 0.98 ? .none : .linear(duration: 1.0)
     }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            // BACKGROUND
-            #if os(macOS)
-            // We add a subtle background here because the NSPanel is clear
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Color.black.opacity(0.85))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20)
-                        .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                )
+        GeometryReader { geo in
+            // --- 2. FIX LAYOUT LOGIC ---
+            // On iOS: Detect rotation.
+            // On macOS: Always force "False" (Portrait) so we stack vertically.
+            // This prevents the ring from trying to be 220px wide and clipping.
+            #if os(iOS)
+            let isLandscape = geo.size.width > geo.size.height
             #else
-            // iOS Full Screen Background
-            Color.black.ignoresSafeArea()
+            let isLandscape = false
             #endif
             
-            // MAIN CONTENT
-            VStack(spacing: 12) {
+            // Dynamic Layouts
+            let mainLayout = isLandscape ? AnyLayout(HStackLayout(spacing: 50)) : AnyLayout(VStackLayout(spacing: 20))
+            let controlsLayout = isLandscape ? AnyLayout(VStackLayout(spacing: 30)) : AnyLayout(HStackLayout(spacing: 25))
+        
+            ZStack(alignment: .topTrailing) {
+                // BACKGROUND
+                #if os(macOS)
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(Color.black.opacity(0.85))
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                #else
+                Color.black.ignoresSafeArea()
+                #endif
                 
-                // TIMER RINGS & TEXT
-                ZStack {
-                    // Outer Ring (Seconds)
-                    CircularProgressView(
-                        progress: manager.secondsRingProgress,
-                        color: .neonCyan,
-                        lineWidth: 3,
-                        showBackgroundTrack: true,
-                        animation: .linear(duration: 1.0)
-                    )
-                    .padding(6)
+                // MAIN CONTENT
+                mainLayout {
                     
-                    // Inner Ring (Progress)
-                    CircularProgressView(
-                        progress: manager.progress,
-                        color: .neonCyan,
-                        lineWidth: 8,
-                        animation: .linear(duration: 1.0)
-                    )
-                    .padding(18)
-                    
-                    // Text
-                    VStack(spacing: -2) {
-                        Text(manager.minutesString)
-                            .font(.system(size: minuteFontSize, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
-                            .monospacedDigit()
-                            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                    // --- RINGS COMPONENT ---
+                    ZStack {
+                        // Outer Ring (Seconds)
+                        CircularProgressView(
+                            progress: manager.secondsRingProgress,
+                            color: .neonCyan,
+                            lineWidth: 3,
+                            showBackgroundTrack: true,
+                            animation: secondsAnimation
+                        )
+                        .padding(5) // Reduced padding so outer ring is closer to edge
                         
-                        Text(manager.secondsString)
-                            .font(.system(size: secondFontSize, weight: .medium, design: .rounded))
-                            .foregroundColor(.neonCyan)
-                            .monospacedDigit()
+                        // Inner Ring (Progress)
+                        CircularProgressView(
+                            progress: manager.progress,
+                            color: .neonCyan,
+                            lineWidth: 9, // Slightly thicker for visibility
+                            animation: .linear(duration: 1.0)
+                        )
+                        .padding(18)
+                        
+                        // Text Display
+                        VStack(spacing: 0) { // Tighter spacing
+                            Text(manager.minutesString)
+                                .font(.system(size: minuteFontSize, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                                .monospacedDigit()
+                                .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            
+                            Text(manager.secondsString)
+                                .font(.system(size: secondFontSize, weight: .medium, design: .rounded))
+                                .foregroundColor(.neonCyan)
+                                .monospacedDigit()
+                                .padding(.top, -2) // Pull seconds up slightly
+                        }
+                        .offset(y: -2)
                     }
-                    .offset(y: -4)
-                }
-                .frame(width: ringSize, height: ringSize)
-                .padding(.top, 15) // Push down slightly from top edge
-                
-                // CONTROLS
-                // Only visible when hovering to keep widget clean
-                HStack(spacing: 20) {
-                    // Reset
-                    MiniControlIcon(icon: "arrow.counterclockwise") {
-                        manager.reset()
-                    }
-//                    .opacity(isHovering ? 1 : 0)
-//                    .disabled(!isHovering)
+                    // --- 3. FIX FRAME SIZE ---
+                    .frame(
+                        width: isLandscape ? 220 : ringSize,
+                        height: isLandscape ? 220 : ringSize
+                    )
                     
-                    // Play/Pause (Always visible, but emphasized on hover)
-                    MiniControlIcon(
-                        icon: manager.status == .running ? "pause.fill" : "play.fill",
-                        isPrimary: true
-                    ) {
-                        if manager.status == .running { manager.pause() }
-                        else { manager.start() }
+                    // --- CONTROLS COMPONENT ---
+                    controlsLayout {
+                        
+                        MiniControlIcon(icon: "arrow.counterclockwise") { manager.reset() }
+                        
+                        MiniControlIcon(
+                            icon: manager.status == .running ? "pause.fill" : "play.fill",
+                            isPrimary: true
+                        ) {
+                            if manager.status == .running { manager.pause() }
+                            else { manager.start() }
+                        }
+                        MiniControlIcon(icon: "gearshape.fill") { showSettings = true }
                     }
+                    // On Mac, we need a bit of padding at bottom so buttons don't touch the edge
+                    .padding(.bottom, isLandscape ? 0 : 15)
                 }
-                .padding(.bottom, 10)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            
-            // CLOSE BUTTON (Top Right)
-            // Only visible on hover
-            if let action = closeAction {
-                Button(action: action) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(.gray)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                
+                // CLOSE BUTTON (Mac Only)
+                if let action = closeAction {
+                    Button(action: action) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.gray)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(10)
+                    .opacity(showControls ? 1 : 0)
                 }
-                .buttonStyle(.plain)
-                .padding(10)
-                .opacity(showControls ? 1 : 0)
             }
         }
-        // Mouse Tracking
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.2)) {
-                self.isHovering = hovering
-            }
+            withAnimation(.easeInOut(duration: 0.2)) { self.isHovering = hovering }
         }
-        .frame(width: containerSize?.width, height: containerSize?.height) // Meet the device size requirement
+        .frame(width: containerSize?.width, height: containerSize?.height)
+        
+        // SETTINGS SHEET
+        .sheet(isPresented: $showSettings) {
+           NavigationStack {
+               SettingsView()
+                   .toolbar {
+                       ToolbarItem(placement: .confirmationAction) {
+                           Button("Done") { showSettings = false }
+                       }
+                   }
+           }
+           .environmentObject(manager)
+           .preferredColorScheme(.dark)
+       }
     }
 }
-
-// Helper: Smaller Control Buttons for the Widget
+// Helper: Control Button
 struct MiniControlIcon: View {
     let icon: String
     var isPrimary: Bool = false
@@ -183,8 +194,7 @@ struct MiniControlIcon: View {
     }
 }
 
-// --- PREVIEW ---
-// This allows you to see the view in Xcode Canvas
+// Preview
 struct PomodoroView_Previews: PreviewProvider {
     static var previews: some View {
         PomodoroView(closeAction: {})
