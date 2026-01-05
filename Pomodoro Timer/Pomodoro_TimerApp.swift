@@ -75,6 +75,7 @@ struct PomodoroTimerApp: App {
                     windowController = FloatingTimerController(timerManager: timerManager)
                     windowController?.show()
                     isTimerVisible = true
+                    timerManager.requestNotificationPermission()
                 }
             }
             .onChange(of: timerManager.focusDuration) { oldValue, newValue in

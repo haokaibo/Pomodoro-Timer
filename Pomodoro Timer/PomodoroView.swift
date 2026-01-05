@@ -42,7 +42,7 @@ struct PomodoroView: View {
     }
     
     private var secondsAnimation: Animation? {
-        return manager.secondsRingProgress > 0.98 ? .none : .linear(duration: 1.0)
+        return manager.secondsRingProgress > 0.98 ? .linear(duration: 0.1) : .linear(duration: 1.0)
     }
 
     var body: some View {
@@ -115,8 +115,8 @@ struct PomodoroView: View {
                     }
                     // --- 3. FIX FRAME SIZE ---
                     .frame(
-                        width: isLandscape ? 220 : ringSize,
-                        height: isLandscape ? 220 : ringSize
+                        width: ringSize,
+                        height: ringSize
                     )
                     
                     // --- CONTROLS COMPONENT ---
@@ -177,16 +177,29 @@ struct MiniControlIcon: View {
     var isPrimary: Bool = false
     let action: () -> Void
     
+    // Logic to determine size based on OS
+    #if os(iOS)
+    // iPhone Sizes (Touch Friendly)
+    // Primary (Play): 72pt | Secondary: 50pt
+    private var size: CGFloat { isPrimary ? 72 : 50 }
+    private var iconFont: CGFloat { isPrimary ? 32 : 20 }
+    #else
+    // macOS Sizes (Mouse Friendly - Original)
+    // Primary (Play): 32pt | Secondary: 26pt
+    private var size: CGFloat { isPrimary ? 32 : 26 }
+    private var iconFont: CGFloat { isPrimary ? 14 : 12 }
+    #endif
+    
     var body: some View {
         Button(action: action) {
             ZStack {
                 Circle()
                     .fill(isPrimary ? Color.neonCyan : Color.white.opacity(0.1))
-                    .frame(width: isPrimary ? 32 : 26, height: isPrimary ? 32 : 26)
+                    .frame(width: size, height: size)
                     .shadow(color: isPrimary ? .neonCyan.opacity(0.4) : .clear, radius: 4)
                 
                 Image(systemName: icon)
-                    .font(.system(size: isPrimary ? 14 : 12, weight: .bold))
+                    .font(.system(size: iconFont, weight: .bold))
                     .foregroundColor(isPrimary ? .black : .white)
             }
         }
