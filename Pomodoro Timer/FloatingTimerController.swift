@@ -10,12 +10,16 @@ import AppKit
 
 class FloatingTimerController {
     var window: NSPanel?
+    // 1. New property to store the callback
+    var onWindowClosed: (() -> Void)?
+    
     private var timerManager: TimerManager
     
-    init(timerManager: TimerManager) {
-        self.timerManager = timerManager
-        setupWindow()
-    }
+    init(timerManager: TimerManager, onWindowClosed: @escaping () -> Void) {
+            self.timerManager = timerManager
+            self.onWindowClosed = onWindowClosed
+            setupWindow()
+        }
     
     private func setupWindow() {
         // Create the window (NSPanel is better for widgets)
@@ -42,6 +46,7 @@ class FloatingTimerController {
         // We pass the "closeAction" here to hide the window
         let contentView = PomodoroView(closeAction: { [weak self] in
             self?.hide()
+            self?.onWindowClosed?()
         }).environmentObject(timerManager)
         
         panel.contentView = NSHostingView(rootView: contentView)

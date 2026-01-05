@@ -131,7 +131,29 @@ struct PomodoroView: View {
                             if manager.status == .running { manager.pause() }
                             else { manager.start() }
                         }
-                        MiniControlIcon(icon: "gearshape.fill") { showSettings = true }
+                        // --- SETTINGS BUTTON (FIXED) ---
+                        #if os(iOS)
+                        // iOS: Use Button with Sheet
+                        MiniControlIcon(icon: "gearshape.fill") {
+                            showSettings = true
+                        }
+                        #elseif os(macOS)
+                        // macOS: Use SettingsLink (The only valid way to open Settings in modern SwiftUI)
+                        SettingsLink {
+                            // We manually replicate the MiniControlIcon look here
+                            // so it matches the other buttons perfectly.
+                            ZStack {
+                                Circle()
+                                    .fill(Color.white.opacity(0.1))
+                                    .frame(width: 26, height: 26) // Same size as MiniControlIcon
+                                
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 12, weight: .bold)) // Same font as MiniControlIcon
+                                    .foregroundColor(.white)
+                            }
+                        }
+                        .buttonStyle(.plain) // Removes standard link styling (blue text/underline)
+                        #endif
                     }
                     // On Mac, we need a bit of padding at bottom so buttons don't touch the edge
                     .padding(.bottom, isLandscape ? 0 : 15)
@@ -155,7 +177,7 @@ struct PomodoroView: View {
             withAnimation(.easeInOut(duration: 0.2)) { self.isHovering = hovering }
         }
         .frame(width: containerSize?.width, height: containerSize?.height)
-        
+        #if os(iOS)
         // SETTINGS SHEET
         .sheet(isPresented: $showSettings) {
            NavigationStack {
@@ -169,6 +191,7 @@ struct PomodoroView: View {
            .environmentObject(manager)
            .preferredColorScheme(.dark)
        }
+       #endif
     }
 }
 // Helper: Control Button

@@ -72,7 +72,13 @@ struct PomodoroTimerApp: App {
             .onAppear {
                 // Initialize the floating window exactly once when the app launches
                 if windowController == nil {
-                    windowController = FloatingTimerController(timerManager: timerManager)
+                    windowController = FloatingTimerController(
+                        timerManager: timerManager,
+                        onWindowClosed: {
+                            // This runs when the "X" button is clicked
+                            isTimerVisible = false
+                        })
+                    
                     windowController?.show()
                     isTimerVisible = true
                     timerManager.requestNotificationPermission()
