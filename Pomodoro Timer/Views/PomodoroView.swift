@@ -76,7 +76,7 @@ struct PomodoroView: View {
                         // Text Display
                         VStack(spacing: 0) {
                             Text(manager.minutesString)
-                                .font(.system(size: UIConfig.TimerView.minuteFontSize, weight: .bold, design: .rounded))
+                                .font(.system(size: UIConfig.TimerView.minuteFontSize, weight: .medium, design: .rounded))
                                 .foregroundColor(.white)
                                 .monospacedDigit()
                                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)

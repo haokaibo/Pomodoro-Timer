@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: - Colors
 extension Color {
     /// Primary neon color used throughout the app (Glowing Mint/Cyan)
-    static let neonCyan = Color(red: 0.44, green: 1.0, blue: 0.91)
+    static let neonCyan = Color(red: 0.65, green: 1.0, blue: 1.0)
     
     /// Dark background color for iOS
     static let darkBg = Color(red: 0.11, green: 0.11, blue: 0.12)
@@ -38,7 +38,7 @@ enum UIConfig {
         static let containerSize: CGSize? = nil
         #else
         static let ringSize: CGFloat = 130
-        static let minuteFontSize: CGFloat = 48
+        static let minuteFontSize: CGFloat = 40
         static let secondFontSize: CGFloat = 16
         static let containerSize: CGSize? = CGSize(width: 200, height: 220)
         #endif
