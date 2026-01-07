@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "Generated Image January 03, 2026 - 5_08PM.jpeg",
+      "filename" : "Pomodoro Timer Logo 1024x1024 1.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,6 +13,7 @@
           "value" : "dark"
         }
       ],
+      "filename" : "Pomodoro Timer Logo 1024x1024.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -24,64 +25,67 @@
           "value" : "tinted"
         }
       ],
+      "filename" : "Pomodoro Timer Logo 1024x1024 3.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
     },
     {
-      "filename" : "Porodomo Timer 16x16.jpeg",
+      "filename" : "Pomodoro Timer Logo 16x16.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "16x16"
     },
     {
-      "filename" : "Porodomo Timer 32 x 33.jpeg",
+      "filename" : "Pomodoro Timer Logo 32x32.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "16x16"
     },
     {
-      "filename" : "Porodomo Timer 32 x 32.jpeg",
+      "filename" : "Pomodoro Timer Logo 32x32 1.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "32x32"
     },
     {
-      "filename" : "Porodomo Timer 64x64.png",
+      "filename" : "Pomodoro TImer Logo 64x64.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "32x32"
     },
     {
-      "filename" : "Porodomo Timer 128 x 128.png",
+      "filename" : "Pomodoro TImer Logo 128x128.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "128x128"
     },
     {
-      "filename" : "Porodomo Timer 256x256 1.jpeg",
+      "filename" : "Pomodoro TImer Logo 256x256.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "128x128"
     },
     {
-      "filename" : "Porodomo Timer 256x256.jpeg",
+      "filename" : "Pomodoro TImer Logo 256x256 1.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "256x256"
     },
     {
+      "filename" : "Pomodoro Timer Logo 512x512.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "256x256"
     },
     {
+      "filename" : "Pomodoro Timer Logo 512x512 1.png",
       "idiom" : "mac",
       "scale" : "1x",
       "size" : "512x512"
     },
     {
-      "filename" : "Generated Image January 03, 2026 - 5_08PM 1.jpeg",
+      "filename" : "Pomodoro Timer Logo 1024x1024 2.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"
