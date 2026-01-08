@@ -150,6 +150,10 @@ class TimerManager {
             sessionDuration = focusDuration
         }
         
+        if sessionDuration == 0 {
+            return
+        }
+        
         status = .running
         endTime = Date().addingTimeInterval(timeLeft)
         
