@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct PomodoroView: View {
     @Environment(TimerManager.self) var manager
@@ -116,18 +119,7 @@ struct PomodoroView: View {
                             }
                         } else {
                             #if os(macOS)
-                            SettingsLink {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.white.opacity(0.1))
-                                        .frame(width: UIConfig.ControlButton.secondarySize, height: UIConfig.ControlButton.secondarySize)
-                                    
-                                    Image(systemName: "gearshape.fill")
-                                        .font(.system(size: UIConfig.ControlButton.secondaryIconFont, weight: .bold))
-                                        .foregroundColor(.white)
-                                }
-                            }
-                            .buttonStyle(.plain)
+                            MacSettingsControl()
                             #endif
                         }
                     }
@@ -186,6 +178,34 @@ struct PomodoroView: View {
         }
     }
 }
+
+#if os(macOS)
+private struct MacSettingsControl: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button(action: openSettingsWindow) {
+            ZStack {
+                Circle()
+                    .fill(Color.white.opacity(0.1))
+                    .frame(width: UIConfig.ControlButton.secondarySize, height: UIConfig.ControlButton.secondarySize)
+
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: UIConfig.ControlButton.secondaryIconFont, weight: .bold))
+                    .foregroundColor(.white)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openSettingsWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        openSettings()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+#endif
+
 // Helper: Control Button
 struct MiniControlIcon: View {
     let icon: String

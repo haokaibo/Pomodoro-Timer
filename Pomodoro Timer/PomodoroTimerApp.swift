@@ -8,6 +8,9 @@
 import SwiftUI
 import SwiftData
 import UserNotifications
+#if os(macOS)
+import AppKit
+#endif
 
 @main
 struct PomodoroTimerApp: App {
@@ -39,7 +42,7 @@ struct PomodoroTimerApp: App {
             
             Divider()
             
-            SettingsLink {
+            OpenSettingsButton {
                 Text("Settings...")
             }
             
@@ -98,3 +101,22 @@ struct PomodoroTimerApp: App {
         }
     }
 }
+
+#if os(macOS)
+private struct OpenSettingsButton<Label: View>: View {
+    @Environment(\.openSettings) private var openSettings
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button(action: openSettingsWindow) {
+            label()
+        }
+    }
+
+    private func openSettingsWindow() {
+        NSApp.activate(ignoringOtherApps: true)
+        openSettings()
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+#endif
