@@ -23,6 +23,8 @@ jobs:
           xcodebuild -project "Pomodoro Timer.xcodeproj" \
                      -scheme "Pomodoro Timer" \
                      -configuration Release \
+                     -sdk macosx \
+                     -destination 'platform=macOS' \
                      -derivedDataPath build \
                      CODE_SIGN_IDENTITY="" \
                      CODE_SIGNING_REQUIRED=NO \
