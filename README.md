@@ -7,7 +7,7 @@ It runs on **iOS** (iPhone/iPad) and **macOS** (menu‑bar app) and provides a c
 
 | iOS | macOS (menu bar) |
 |-----|------------------|
-| ![iOS view](Pomodoro%20Timer/Views/PomodoroView.swift) | ![macOS menu bar](Pomodoro%20Timer.xcodeproj/project.pbxworkspace) |
+| [iOS view](Pomodoro%20Timer/Views/PomodoroView.swift) | [macOS menu bar](Pomodoro%20Timer.xcodeproj/project.pbxworkspace) |
 
 *(Replace the placeholders above with actual screenshots of the app.)*
 
@@ -21,7 +21,7 @@ It runs on **iOS** (iPhone/iPad) and **macOS** (menu‑bar app) and provides a c
 - **Persisted settings** using `SwiftData` (`SettingsStore`).
 
 ## Architecture Overview
-
+```shell
 Pomodoro Timer
 ├─ Controllers
 │   └─ FloatingTimerController.swift   // macOS window controller
@@ -39,7 +39,7 @@ Pomodoro Timer
 │   ├─ SettingsView.swift              // Settings UI (macOS & iOS)
 │   └─ CircularProgressView.swift      // Reusable progress circle
 └─ PomodoroTimerApp.swift               // App entry point, platform‑specific scenes
-
+```
 
 ### Core Components
 
@@ -62,45 +62,52 @@ Pomodoro Timer
    ```bash
    git clone https://github.com/yourusername/Pomodoro-Timer.git
    cd Pomodoro-Timer
+   ```
 
-Open the project:
+2. Open the project:
+   ```bash
+   open "Pomodoro Timer.xcodeproj"
+   ```
 
-open "Pomodoro Timer.xcodeproj"
+3. Build & run:
 
-Build & run:
+ * Choose an iOS simulator/device to test the iPhone/iPad UI.
+ * Choose “My Mac” scheme to run the macOS menu‑bar version.
 
-Choose an iOS simulator/device to test the iPhone/iPad UI.
-Choose “My Mac” scheme to run the macOS menu‑bar version.
-Configuration
+### Configuration
 The app ships with sensible defaults (25 min focus, 5 min short break, 15 min long break).
 You can change them via the Settings window (macOS) or the Settings view (iOS). The values are saved automatically.
 
-Development
-Project Structure
+## Development
+### Project Structure
 All UI is SwiftUI based.
 Platform‑specific code is gated with #if os(iOS) / #if os(macOS).
 The timer runs on a background Timer that publishes updates to the UI.
 Notification handling is abstracted in NotificationService.
-Adding Features
+
+
+### Adding Features
 New Settings – Extend SettingsStore and update Constants.swift for default values. Add UI controls in SettingsView.swift.
 Custom Themes – Modify Constants.swift colors or add a new ColorScheme and inject via .preferredColorScheme.
 Audio Alerts – Use AVFoundation inside NotificationService to play a sound when a session ends.
-Testing
+
+### Testing
 Unit tests are located in Pomodoro TimerTests.
 UI tests are in Pomodoro TimerUITests.
 Run them via Product → Test in Xcode.
-Contributing
+
+### Contributing
 Contributions are welcome! Feel free to open an issue or submit a PR.
 
 Fork the repository.
 Create a feature branch (git checkout -b feature/my-feature).
 Commit your changes with clear messages.
 Push to your fork and open a Pull Request.
-License
+
+### License
 This project is licensed under the MIT License – see the LICENSE file for details.
 
-Acknowledgments
+### Acknowledgments
 Inspired by the classic Pomodoro Technique.
 Thanks to the SwiftUI community for excellent documentation and examples.
 Happy focusing!
-```
