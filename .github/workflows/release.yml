@@ -32,10 +32,11 @@ jobs:
                      CODE_SIGNING_ALLOWED=NO \
                      clean build
 
-      - name: Archive Binary
+      - name: Ad-hoc sign and archive
         run: |
           cd build/Build/Products/Release
-          zip -r Pomodoro-Timer-macOS.zip "Pomodoro Timer.app"
+          codesign --force --deep --sign - "Pomodoro Timer.app"
+          ditto -c -k --keepParent "Pomodoro Timer.app" Pomodoro-Timer-macOS.zip
 
       - name: Create GitHub Release
         env:
