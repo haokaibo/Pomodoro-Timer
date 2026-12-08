@@ -52,6 +52,11 @@ struct PomodoroView: View {
                     Color.black.ignoresSafeArea()
                 }
                 
+                // DRAG HANDLE (Mac only): sits above the background, below the controls,
+                // so dragging empty areas moves the floating panel.
+                #if os(macOS)
+                WindowDragArea()
+                #endif
                 // MAIN CONTENT
                 mainLayout {
                     

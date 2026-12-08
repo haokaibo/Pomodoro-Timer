@@ -36,7 +36,8 @@ class FloatingTimerController {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
-        panel.isMovableByWindowBackground = true // Allows dragging by clicking anywhere
+        panel.isMovable = true
+        panel.isMovableByWindowBackground = true // Fallback; explicit drag is handled by WindowDragArea
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = true
